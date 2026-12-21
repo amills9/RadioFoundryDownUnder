@@ -247,6 +247,8 @@ and enable the remaining tools explicitly:
     CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y CONFIG_PAGER_TRIGGER=y
 ```
 
+The DM-32UV script and release build leave YSF off to fit the Custom Tools in flash and RAM.
+
 The separate [RT3S script](build_radiofoundry_rt3s.sh) targets the 5 W Retevis RT3S (MD-UV380 family) with a
 P25-focused configuration and diagnostics. It disables P25 Site Finder and Roam, pager tools, Waterfall,
 System Stats, SmartScan, and USB networking by default. RT3S builds also include startup and UI stack
