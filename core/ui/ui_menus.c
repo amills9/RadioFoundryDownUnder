@@ -7112,13 +7112,13 @@ static uint8_t disc_edit, disc_digits_len;
 static char disc_digits[12];
 static int disc_site = -1;
 static bool disc_listen_requested;
-static bool disc_nsw;
+static bool disc_nsw = true;
 enum { DISC_RUN, DISC_SOURCE, DISC_START, DISC_END, DISC_STEP, DISC_FREQ, DISC_CHECKED, DISC_FOUND, DISC_PARTIAL, DISC_DROPPED, DISC_ROWS };
 enum { DS_LISTEN, DS_RATE, DS_TALKGROUP, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
 static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_requested = false; }
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
 static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
-static bool roam_nsw;
+static bool roam_nsw = true;
 enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_HOLD, ROAM_GROUP, ROAM_ROWS };
 static uint16_t p25_roam_count(void) { return CONFIG_DMR ? ROAM_ROWS : ROAM_GROUP; }
 

@@ -10,8 +10,8 @@ channel plans from the control channel and follows clear group calls, including 
 that support it. The status bar shows P25T while the follower owns the receiver. It skips grants marked encrypted and mutes calls identified as encrypted by the voice decoder.
 The temporary configuration is receive-only and has no transmit frequency, registration, or affiliation.
 
-Custom Tools > P25 Site Finder accepts start and end frequencies (defaults 400 and 430 MHz), on a 6.25 kHz grid relative
-to the start. The end must align with the step. The radio checks the supported receive band at each tune. Start
+Custom Tools > P25 Site Finder defaults to **NSW Preset**. Select **Manual range** to enter start and end frequencies
+(defaults 400 and 430 MHz) on a 6.25 kHz grid relative to the start. The end must align with the step. The radio checks the supported receive band at each tune. Start
 is refused while paging, scanning, in hotspot/bench mode, or tracking satellites. An active channel transmission
 is aborted before the sweep retunes.
 Starting from a digital channel releases its modem session before opening the scan receiver. An idle DMR repeater

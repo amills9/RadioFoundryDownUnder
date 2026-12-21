@@ -72,8 +72,8 @@ the ordinary codeplug. See the [alias limits and CSV rules](docs/user/10-message
 
 Find P25 control channels when you know the likely frequencies but have no site programmed.
 
-1. Choose **Manual range** and set the start and end frequencies for a sweep in 6.25 kHz steps, or choose
-   **NSW Preset** to check 137 known control-channel frequencies below 430 MHz.
+1. Use the default **NSW Preset** to check 137 known control-channel frequencies below 430 MHz, or select
+   **Manual range** and set the start and end frequencies for a sweep in 6.25 kHz steps.
 2. Select **RX-only scan**. Open a result to see the detected NAC, WACN, system ID, RFSS, site ID, signal,
    and any decoded channel plans, alternate control channels, or neighbors.
 3. Select **Listen** to follow supported unencrypted group calls on that site. The screen shows **TSBK/s**
@@ -142,7 +142,7 @@ first verified network by WACN and System ID, learns neighboring control channel
 periodically between calls. If the current site drops out, it tries learned control channels before falling
 back to the scan. It retains the neighbor list until it confirms a different site.
 
-1. Select **Manual range** or **NSW Preset**. Choose **All talkgroups** or a saved **RX group list** before
+1. Use the default **NSW Preset** or select **Manual range**. Choose **All talkgroups** or a saved **RX group list** before
    turning on **Receive only**.
 2. Check **Current site** and **Control channel** to see where the receiver is listening. **Neighbors**
    shows learned sites, and **Site history** retains the last six site visits. Starting a new session clears both lists.
