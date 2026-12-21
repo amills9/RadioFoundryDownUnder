@@ -32,7 +32,8 @@ CRC-validated explicit network/RFSS status are accepted. Partial detections have
 Results are RAM-only, retained until a new scan or restart. Up to 64 distinct NAC/WACN/system/RFSS/site identities
 are retained, with 128 shared detail records (up to 32 acquired per stop) for identifiers, neighbors and secondary
 control channels. Repeated detections retain one identity and prefer an observed frequency matching an advertised
-plan, otherwise the strongest measured RSSI. The received frequency remains distinguishable from the advertised
+plan, otherwise the strongest measured RSSI. The detail screen shows the stored site name when WACN, System ID, RFSS, and Site ID match a codeplug
+record. Without a matching label, the detail screen shows **Unknown**. The received frequency remains distinguishable from the advertised
 frequency. Unknown frequency plans are not invented; the detail screen shows channel numbers and any frequencies
 resolved using that site's learned plan. Raw transmit offset fields are informational, not used to tune or key.
 A capacity counter reports discarded results/details. No codeplug or flash writes are made by discovery.

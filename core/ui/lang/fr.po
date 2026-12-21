@@ -4173,6 +4173,11 @@ msgid "Listen"
 msgstr "Écouter"
 
 #: core/ui/ui_menus.c
+msgctxt "DISC_SITE_NAME"
+msgid "Site name"
+msgstr "Nom du site"
+
+#: core/ui/ui_menus.c
 msgctxt "DISC_OBS_FREQ"
 msgid "Observed frequency"
 msgstr "Fréquence observée"
@@ -4236,6 +4241,11 @@ msgstr "Blocs valides"
 msgctxt "DISC_INVALID"
 msgid "CRC failures"
 msgstr "Erreurs CRC"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SITE_UNKNOWN"
+msgid "Unknown"
+msgstr "Inconnu"
 
 #: core/ui/ui_menus.c
 msgctxt "DISC_PLAN"

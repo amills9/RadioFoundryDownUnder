@@ -527,6 +527,10 @@ static const hal_baseband_t sim_pager_tap = { .rx_rate_hz = 8000, .rx_channels =
 #if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
 bool p25_codeplug_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site, char *label)
 {
+	if (wacn == 0xA4C21 && sysid == 0x2F3 && rfss == 1 && site == 7) {
+		strcpy(label, "Example Ridge");
+		return true;
+	}
 	bool match = rfss == 253 && site == 247 && (!wacn || (wacn == 0xABCDE && sysid == 0x123));
 	strcpy(label, match ? (wacn ? "Cabbage Tree Mtn" : "Ridge") : "");
 	return match;
@@ -550,7 +554,7 @@ void radio_req_discovery(int32_t start, uint32_t end)
 		uint32_t last = nsw ? 423700000u : end;
 		disc_sim = (p25_discovery_status_t){ .start = first, .end = last, .hz = first,
 			.total = nsw ? 137u : (last - first) / P25_DISCOVERY_STEP + 1u,
-			.held = true, .scanning = true, .count = 1 };
+			.held = true, .scanning = true, .count = 2 };
 	} else {
 		disc_sim.held = disc_sim.scanning = false;
 		sim_roaming(false);
@@ -573,8 +577,8 @@ void radio_req_discovery_listen(unsigned index)
 void radio_discovery_status(p25_discovery_status_t *out) { *out = disc_sim; }
 bool radio_discovery_result(unsigned index, p25_discovery_site_t *out)
 {
-	if (index || !disc_sim.count) return false;
-	*out = (p25_discovery_site_t){ .hz = 419725000, .nac = 0x293, .wacn = 0xA4C21, .sysid = 0x2F3,
+	if (index >= disc_sim.count) return false;
+	*out = (p25_discovery_site_t){ .hz = 419725000 + index * 12500, .nac = 0x293, .wacn = 0xA4C21, .sysid = 0x2F3 + index,
 		.rfss = 1, .site = 7, .valid = 100, .rssi = -83 };
 	return true;
 }

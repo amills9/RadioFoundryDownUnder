@@ -7114,7 +7114,7 @@ static int disc_site = -1;
 static bool disc_listen_requested;
 static bool disc_nsw = true;
 enum { DISC_RUN, DISC_SOURCE, DISC_START, DISC_END, DISC_STEP, DISC_FREQ, DISC_CHECKED, DISC_FOUND, DISC_PARTIAL, DISC_DROPPED, DISC_ROWS };
-enum { DS_LISTEN, DS_RATE, DS_TALKGROUP, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
+enum { DS_LISTEN, DS_RATE, DS_TALKGROUP, DS_NAME, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
 static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_requested = false; }
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
 static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
@@ -7369,7 +7369,7 @@ static void disc_item(uint16_t i, ui_item_t *it)
 	if (i > DS_LISTEN && !v->discovery_listening)
 		i += 2;
 	static const tr_id_t labels[] = { TRN(DISC_LISTEN_LABEL, "Listen"), TRX(DISC_TSBK_RATE, "TSBK/s"),
-		TRN(CONTACT_VALUE_TALKGROUP, "Talkgroup"), TRN(DISC_OBS_FREQ, "Observed frequency"), TRN(DISC_NAC, "NAC"), TRN(DISC_WACN, "WACN"),
+		TRN(CONTACT_VALUE_TALKGROUP, "Talkgroup"), TRN(DISC_SITE_NAME, "Site name"), TRN(DISC_OBS_FREQ, "Observed frequency"), TRN(DISC_NAC, "NAC"), TRN(DISC_WACN, "WACN"),
 		TRN(DISC_SYS, "System ID"), TRN(DISC_RFSS, "RFSS"), TRN(DISC_SITE, "Site ID"), TRN(DISC_LRA, "LRA"),
 		TRN(DISC_SSC, "Service class"), TRN(DISC_CHANNEL, "Control channel"), TRN(DISC_ADVERTISED, "Advertised frequency"), TRN(DISC_RSSI, "RSSI"),
 		TRN(DISC_VALID, "Valid blocks"), TRN(DISC_INVALID, "CRC failures") };
@@ -7394,6 +7394,11 @@ static void disc_item(uint16_t i, ui_item_t *it)
 				else sb_u32(&b, v->p25.dst, 1);
 			} else sb_str(&b, "--");
 			break;
+		case DS_NAME: {
+			const char *name = ui_p25_site_label(s.wacn, s.sysid, s.rfss, s.site);
+			sb_str(&b, *name ? name : TR(DISC_SITE_UNKNOWN, "Unknown"));
+			break;
+		}
 		case DS_FREQ: sb_freq(&b, s.hz); break;
 		case DS_NAC: sb_hex(&b, s.nac, 3); break;
 		case DS_WACN: sb_hex(&b, s.wacn, 5); break;

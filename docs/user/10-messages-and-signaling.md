@@ -245,7 +245,8 @@ On builds with the optional P25 discovery feature, open **Custom Tools > P25 Sit
 Choose **Manual range** to sweep the start and end frequencies in 6.25 kHz steps (default 400–430 MHz). Select **RX-only scan** to start. A wide manual sweep can take 20 minutes or more. Confirmed control channels appear
 below the counters; select a result to view the NAC, WACN, system, RFSS, site, signal level, received and advertised
 frequency, and any decoded channel plans, neighbors and secondary control channels. Neighbor advertisements are
-not independent reception confirmations. Results are held in RAM until the next scan or power cycle.
+not independent reception confirmations. **Site name** shows the matching label from the codeplug or **Unknown**.
+Results are held in RAM until the next scan or power cycle.
 The finder remains receive-only after the sweep completes. Select the scan row again or leave the finder to
 restore your previous channel.
 

@@ -4175,6 +4175,11 @@ msgid "Listen"
 msgstr "收听"
 
 #: core/ui/ui_menus.c
+msgctxt "DISC_SITE_NAME"
+msgid "Site name"
+msgstr "站点名称"
+
+#: core/ui/ui_menus.c
 msgctxt "DISC_OBS_FREQ"
 msgid "Observed frequency"
 msgstr "接收频率"
@@ -4238,6 +4243,11 @@ msgstr "有效数据"
 msgctxt "DISC_INVALID"
 msgid "CRC failures"
 msgstr "CRC 失败"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SITE_UNKNOWN"
+msgid "Unknown"
+msgstr "不详"
 
 #: core/ui/ui_menus.c
 msgctxt "DISC_PLAN"
