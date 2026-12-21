@@ -1544,10 +1544,16 @@ static void testWacnExtended(void)
 	retune(&f);
 	pdu_net(&f, 0xBEE01, false);
 	p25_follow_ptt(&f, true, now_ms);
-	run_ms(&f, 3000);
 	v = view(&f);
-	CHECK(v.reg == P25_REG_BLOCKED && v.wacn == 0xBEE01 && nsends == 0, "hunt, extended $BEE01: state %u reg %u",
-	      v.state, v.reg);
+	CHECK(v.state == P25_FOLLOW_CONTROL && v.reg == P25_REG_BLOCKED && v.wacn == 0xBEE01 && nsends == 0,
+	      "hunt, extended $BEE01: state %u reg %u", v.state, v.reg);
+	run_ms(&f, P25_FOLLOW_CC_LOST_MS);
+	v = view(&f);
+	CHECK(v.state == P25_FOLLOW_HUNT && v.reg == P25_REG_BLOCKED && nsends == 0,
+	      "extended $BEE01 after loss: state %u reg %u, %u sent", v.state, v.reg, nsends);
+#if CONFIG_P25_HOME_LAYOUTS
+	CHECK(v.wacn == UINT32_MAX, "no site label from the lost control channel");
+#endif
 	p25_follow_ptt(&f, false, now_ms);
 	p25_follow_end(&f);
 }
