@@ -1,27 +1,53 @@
-# RadioFoundry Down Under
+# RadioFoundry Down Under: universal tools fork
 
 > [!WARNING]
-> **TESTED ONLY ON THE BAOFENG DM-32UV (DIGITAL VERSION).**
->
-> This warning applies to the RadioFoundry Down Under fork. Verify the exact model before flashing.
 > **FLASH AT YOUR OWN RISK. This firmware can brick your radio. If it breaks your radio, you get to keep both pieces.**
+>
+> Down Under's own tools were tested on the Baofeng DM-32UV (digital version). The additions in this fork (the
+> universal build, Signal Finder and Pager TX on more radios) build and pass the host tests, but have not yet been
+> checked on a radio. Verify the exact model before flashing.
 
-**RadioFoundry Down Under** is a fork of [RadioFoundry](https://github.com/RadioFoundry/RadioFoundry).
-It adds on-radio tools for POCSAG paging, P25 control channel discovery, signal monitoring, ACARS reception,
-system diagnostics, and adaptive scanning. The base firmware is the work of the [RadioFoundry authors](AUTHORS)
-and remains [MIT licensed](LICENSE).
+This is [amills9](https://github.com/amills9)'s fork of
+[RadioFoundry Down Under](https://github.com/penguinzephyr/RadioFoundryDownUnder), which is itself a fork of
+[RadioFoundry](https://github.com/RadioFoundry/RadioFoundry). Down Under adds on-radio tools for POCSAG paging, P25
+control channel discovery and roaming, signal monitoring, ACARS reception, system diagnostics and adaptive scanning.
+This fork makes those tools available on every radio that can run them and adds **Signal Finder**, a receive-only
+scanner that identifies P25, NXDN, YSF and FM signals across a range.
 
-## [Read the Down Under feature guide](downunder_overview.md)
+The base firmware is the work of the [RadioFoundry authors](AUTHORS) and Down Under is the work of its author. Both
+remain [MIT licensed](LICENSE), and so are the additions in this fork.
 
-The guide covers every Custom Tool, P25 and Home display changes, codeplug labels, and capcode imports.
+## What this fork adds
+
+| Change | What it means for you |
+|---|---|
+| **One switch for every radio** | `make BOARD=<radio> CONFIG_DU_TOOLS=y` builds every Custom Tool the radio's hardware can run. A tool the radio can't run is left out instead of breaking the build. |
+| **Made to fit** | Where all the tools don't fit in a radio's memory, the build turns off a short list of less-used features for that radio first. Each board lists them, with the reason, in `boards/<radio>/config.mk`. |
+| **Signal Finder** (Custom Tools 9) | Sweeps a manual range or a preset and tries every mode the radio can receive on each frequency. It lists the P25 NAC and site, NXDN RAN, YSF DG-ID, or an FM carrier's strength. Receive only. ([spec](docs/spec/signal-finder.md), [user guide](docs/user/10-messages-and-signaling.md#signal-finder)) |
+| **Pager TX on more radios** | Pager TX now needs only the radio's raw transmit path, not the full bench diagnostics, which saves about 4 KB of RAM. That lets it fit on the DM-1701, MD-UV380 and MD-9600. |
+| **A release for each radio** | Release tags build a firmware image for every radio that fits, not just the DM-32UV. |
+| **Fit report** | `tools/du_fit.sh` builds each radio with every tool and reports whether it fits, how full flash and RAM are, and what the radio gave up. |
+
+## Radios
+
+Measured with `tools/du_fit.sh` and Arm GCC 15.2. "Gives up" lists the features turned off to make room. A feature
+set on the command line wins, for example `CONFIG_GPS=y`.
+
+| Radio | Board | Every tool fits | Flash / RAM | Gives up |
+|---|---|:---:|---|---|
+| Baofeng DM-32UV | `dm32` | Not measured with Signal Finder | | YSF. Down Under's release fits every other tool |
+| Baofeng DM-1701, Retevis RT84 | `dm1701` | Yes | 96% / 99.7% | Spanish, satellite tracking, GPS |
+| TYT MD-380, MD-390, Retevis RT3 | `md380` | Yes, without Pager TX | 69% / 84% | Nothing. Pager TX needs P25, NXDN or YSF, which this radio's build doesn't have |
+| TYT MD-UV380 family, Retevis RT3S | `mduv380` | Yes | 97% / 98% | Spanish, satellite tracking, USRP link |
+| TYT MD-9600, Retevis RT90 | `md9600` | Yes | 97.5% / 92% | Satellite tracking, SNMP, USRP link, rig control, APRS iGate, split-frequency hotspot |
+| AnyTone AT-D578UV (GD32 / AT32) | `d578uv`, `d578uva` | Not yet | Out of RAM by 8.5 KB / 6.7 KB | To be decided |
+| Other C-SKY radios (DM-36, DM-1801 Pro, DB25-D, GD-88, RT10) | | Not measured | | |
 
 ## Custom Tools
 
 From **Home**, press **OK** to open the main menu, then choose **8 Custom Tools**. The radio shows the tools
-enabled in your build and supported by its hardware.
-
-The [DM-32UV release firmware](https://github.com/penguinzephyr/RadioFoundryDownUnder/releases/latest)
-enables every Custom Tools entry below. The optional RT3S build script uses a separate P25-focused profile.
+enabled in your build and supported by its hardware. Menu numbers stay the same on every radio, so a tool your radio
+doesn't have is simply missing from the list.
 
 | Menu item | What it does and how to use it | Build flags |
 |---|---|---|
@@ -71,6 +97,57 @@ for the menu paths and controls.
 
 <sub>Custom Tools on the DM-32UV display, rendered by the UI simulator with sample data.</sub>
 
+## Install
+
+1. Download the firmware for your radio, `rfoundry_<board>.bin`, from this fork's
+   [Releases page](https://github.com/amills9/RadioFoundryDownUnder/releases), or build it yourself (below). The
+   firmware doesn't include the DMR voice codec.
+2. Back up your codeplug with the program you use now.
+3. Open the [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) in Chrome or Edge.
+4. Select your radio, choose **Use my own firmware build**, then select the downloaded file under
+   **Firmware file (.bin)**.
+5. Follow the on-screen steps to back up and install. On a radio already running RadioFoundry, the installer keeps
+   the codec that is on the radio.
+
+The [installation guide](docs/user/02-installing.md#install-a-down-under-release) covers the codec, the stock firmware
+file and going back to stock.
+
+The [Codeplug Editor](https://penguinzephyr.github.io/RadioFoundryDownUnder/) on Down Under's site works with this
+fork's firmware too.
+
+## Build
+
+See the [build guide](docs/dev/building.md) for the toolchain and Docker setup.
+
+```sh
+make BOARD=dm1701 CONFIG_DU_TOOLS=y     # every Custom Tool the DM-1701 can run
+make BOARD=dm1701 CONFIG_DU_TOOLS=y CONFIG_PAGER_TX=n    # the same without Pager TX, receive only
+tools/du_fit.sh                         # which radios fit, and what each gives up
+make -C tests/host                      # the host tests
+```
+
+The image is written to `build/<board>/rfoundry_<board>.bin`. The radio displays the build commit at startup.
+Switches and defaults are in the [build configuration](docs/build-config.md#down-under-tools).
+
+For the **5 W Retevis RT3S**, [build_radiofoundry_rt3s.sh](build_radiofoundry_rt3s.sh) builds Down Under's
+P25-focused profile instead, with P25 discovery, the pager tools, Waterfall, System Stats, SmartScan and USB networking
+off.
+
+## Staying up to date
+
+This fork follows Down Under, which follows RadioFoundry. To bring in the latest Down Under changes, use
+**Sync fork** on GitHub, or merge `upstream/downunder` in GitHub Desktop. Commit your own changes first, then run
+`git submodule update --init` after merging.
+
+## Reporting problems
+
+- **Signal Finder, the universal build, and Pager TX on radios other than the DM-32UV:**
+  [this fork's issues](https://github.com/amills9/RadioFoundryDownUnder/issues).
+- **Down Under's other tools:** [Down Under's issues](https://github.com/penguinzephyr/RadioFoundryDownUnder/issues).
+- **The base firmware:** [RadioFoundry's issues](https://github.com/radiofoundry/radiofoundry/issues).
+
+If the radio restarted, include the crash log from **Settings > Advanced > Crash log**.
+
 ## Radio controls and P25 displays
 
 - **Top knob on DM-32UV and RT3S.** Open **Settings → Keys → Top knob** and choose **Channel** (default) or
@@ -93,40 +170,11 @@ for the menu paths and controls.
 
 <img src="docs/ux/screens/240x320i10x5/settings_top_knob.png" width="180" alt="Top knob setting with the Zone option">
 
-### Build with Custom Tools
-
-Build any supported radio with every Custom Tool it can run. See the [build guide](docs/dev/building.md) for
-toolchain and Docker setup.
-
-```sh
-make BOARD=dm32 CONFIG_DU_TOOLS=y
-```
-
-Replace `dm32` with the radio's board name (`dm1701`, `md380`, `md9600`, `mduv380`). The image is written to
-`build/<board>/rfoundry_<board>.bin`. A tool the radio's hardware can't run is left out. Where every tool doesn't fit
-in the radio's flash and RAM, the build turns off the features listed in that board's `DU_MAKE_ROOM` first (on the
-DM-32UV, YSF). For a receive-only image without Pager TX, add `CONFIG_PAGER_TX=n`.
-`tools/du_fit.sh` reports which radios fit and what each gives up ([build configuration](docs/build-config.md#down-under-tools)).
-
-GitHub Actions builds every radio that fits for release tags. Download the codec-free firmware for your radio
-and the SHA-256 checksums from the [Releases page](https://github.com/penguinzephyr/RadioFoundryDownUnder/releases).
-The radio displays the build commit at startup.
-
-For the **5 W Retevis RT3S**, [build_radiofoundry_rt3s.sh](build_radiofoundry_rt3s.sh) defaults to a
-P25-focused profile with P25, P25 trunking, and diagnostics enabled. The script disables P25 discovery
-(Site Finder and Roam), Pager RX, POCSAG Trigger, Pager TX, Waterfall, System Stats, SmartScan, and USB networking.
-These defaults apply only to the RT3S script. The DM-32UV release includes all Custom Tools.
-
 ## About the base firmware
 
 **Free, MIT-licensed multi-mode firmware for affordable digital radios: DMR, P25, NXDN, YSF and FM.** One shared core runs the digital voice stacks, the UI, the codeplug and
 the host tools; each radio adds a thin board layer. It brings the features low-cost stock firmware leaves
 out, with a UI designed from first principles. Anyone can use it for anything, commercial products included.
-
-### Down Under web tools
-
-- [Codeplug Editor](https://penguinzephyr.github.io/RadioFoundryDownUnder/) opens directly from the Pages homepage. Open a codeplug, select **Systems**, then edit a P25 trunking system. Add names under **Sites** and check them beside the frequencies in **Control channels**. [Step-by-step site label guide](docs/user/04-programming.md#name-p25-sites)
-- [Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) runs in Chrome or Edge. Download the image from [Down Under releases](https://github.com/penguinzephyr/RadioFoundryDownUnder/releases), then choose **Use my own firmware build**. [Installation guide](docs/user/02-installing.md#install-a-down-under-release)
 
 The [upstream RadioFoundry website](https://radiofoundry.org/) hosts the original project's tools and releases.
 
