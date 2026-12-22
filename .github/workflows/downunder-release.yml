@@ -83,3 +83,12 @@ jobs:
               --verify-tag "${release_flags[@]}" --title "RadioFoundry Down Under $GITHUB_REF_NAME" \
               --notes "For the Baofeng DM-32UV digital version only. All eight Custom Tools enabled. ACARS RX is experimental. Firmware ships without the codec. Flash at your own risk."
           fi
+
+  refresh-pages:
+    if: github.repository == 'penguinzephyr/RadioFoundryDownUnder' && !contains(github.ref_name, '-dev')
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/codeplug-pages.yml

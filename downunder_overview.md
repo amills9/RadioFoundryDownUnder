@@ -248,8 +248,15 @@ in Site Finder or **Receive only** in Roam.
 
 Stable version tags on `downunder` trigger a GitHub Actions build of the DM-32UV with all Custom Tools.
 Development tags publish prereleases. The fork distributes firmware through GitHub Releases.
-The [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) accepts the release image
-under **Use my own firmware build**. See the [installation guide](docs/user/02-installing.md#install-a-down-under-release).
+Open the [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) and choose **Update**
+to update a radio already running RadioFoundry. Connect the radio, then use **Target firmware version** to keep the
+latest stable release or choose another published build. The flasher verifies the release checksum before continuing.
+For a first installation, use **Use my own firmware build** with the downloaded release image. See the
+[installation guide](docs/user/02-installing.md#install-a-down-under-release).
+
+The Pages build mirrors published images with checksums. To refresh the picker after a stable release publishes,
+allow stable version tags in the repository’s **github-pages** deployment environment alongside the
+`downunder` branch. The release workflow refreshes Pages after the firmware and checksum are attached.
 
 For a local DM-32UV build with Docker, use [build_radiofoundry_dm32uv.sh](build_radiofoundry_dm32uv.sh)
 and enable the remaining tools explicitly:
