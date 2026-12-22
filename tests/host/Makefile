@@ -427,9 +427,14 @@ radioCoreTestP25NoCodec: $(RCP25) $(wildcard $(CORE)/radio/*.h) $(wildcard $(COR
 TESTS   += radioCoreTestP25T
 RCP25T  := $(RCP25) $(CORE)/p25/p25_tsbk.c $(CORE)/p25/p25_follow.c
 TESTS += radioCoreTestDiscovery
-radioCoreTestDiscovery: Makefile $(RCP25T) $(CORE)/pocsag/pager.c $(CORE)/pocsag/pocsag.c $(CORE)/p25/p25_discovery.c $(CORE)/acars/acars.c $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/radio/*.h)
+FINDER  := $(CORE)/finder/finder.c $(CORE)/finder/finder_modes.c $(CORE)/finder/finder_presets.c
+# Signal Finder's sweep with fake modes (core/finder/finder.c)
+TESTS   += finderTest
+finderTest: finderTest.c $(CORE)/finder/finder.c $(CORE)/finder/finder_presets.c $(wildcard $(CORE)/finder/*.h) $(LANG_H)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_SIGNAL_FINDER=1 -o $@ finderTest.c $(CORE)/finder/finder.c $(CORE)/finder/finder_presets.c
+radioCoreTestDiscovery: Makefile $(RCP25T) $(CORE)/pocsag/pager.c $(CORE)/pocsag/pocsag.c $(CORE)/p25/p25_discovery.c $(CORE)/acars/acars.c $(FINDER) $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/finder/*.h)
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
-		-DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_WATERFALL=1 -DCONFIG_ACARS=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_POCSAG=1 -DCONFIG_AIR_RAW=1 -DHAL_VOCODER_LEND_BYTES=0x4000 -o $@ $(RCP25T) $(CORE)/p25/p25_discovery.c $(CORE)/acars/acars.c $(CORE)/pocsag/pager.c $(CORE)/pocsag/pocsag.c -lm
+		-DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SIGNAL_FINDER=1 -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_WATERFALL=1 -DCONFIG_ACARS=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_POCSAG=1 -DCONFIG_AIR_RAW=1 -DHAL_VOCODER_LEND_BYTES=0x4000 -o $@ $(RCP25T) $(CORE)/p25/p25_discovery.c $(CORE)/acars/acars.c $(CORE)/pocsag/pager.c $(CORE)/pocsag/pocsag.c $(FINDER) -lm
 
 radioCoreTestP25T: $(RCP25T) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
                    $(CORE)/ui/ui_svc.h $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/air/*.h)
@@ -711,6 +716,7 @@ run-core: radioCoreTestDiscovery radioCoreTestPager radioCoreTest radioCoreTestN
 	./radioCoreTestP25
 	./radioCoreTestPager
 	./radioCoreTestDiscovery
+	./finderTest
 	./radioCoreTestP25NoCodec
 	./radioCoreTestNxdn
 	./radioCoreTestNxdnModemVoice
@@ -1008,6 +1014,10 @@ TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite uiFlowTestPager uiFlowTestDiscovery
 uiFlowTestDiscovery: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+# Signal Finder's screen (CONFIG_SIGNAL_FINDER) against the simulator's sweep (sim/ui_sim.c)
+TESTS   += uiFlowTestFinder
+uiFlowTestFinder: uiFlowTest.c $(UIDEPS) $(CORE)/finder/finder_presets.c $(wildcard $(CORE)/finder/*.h)
+	$(CC) $(UIFLAGS) -DCONFIG_SIGNAL_FINDER=1 -o $@ uiFlowTest.c $(UIAPP) $(CORE)/finder/finder_presets.c -lz
 
 uiFlowTestPager: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -o $@ uiFlowTest.c $(UIAPP) -lz
@@ -1103,6 +1113,7 @@ run-ui: uiFlowTestDiscovery gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoL
 	./uiFlowTestNoColor
 	./uiFlowTestPager
 	./uiFlowTestDiscovery
+	./uiFlowTestFinder
 	./uiFlowTestSatellite
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
@@ -2575,10 +2586,10 @@ run-hrc-pcm: hrc7000PcmTest
 .PHONY: run-hrc-pcm
 
 # Combined feature navigation preview.
-uiSimCustomTools: uiSim.c $(UIDEPS) $(CJK)
-	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
-uiFlowTestCustomTools: uiFlowTest.c $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+uiSimCustomTools: uiSim.c $(UIDEPS) $(CJK) $(CORE)/finder/finder_presets.c
+	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -DCONFIG_SIGNAL_FINDER=1 -o $@ uiSim.c $(UIAPP) $(CJK) $(CORE)/finder/finder_presets.c -lz
+uiFlowTestCustomTools: uiFlowTest.c $(UIDEPS) $(CORE)/finder/finder_presets.c
+	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -DCONFIG_SIGNAL_FINDER=1 -o $@ uiFlowTest.c $(UIAPP) $(CORE)/finder/finder_presets.c -lz
 
 ui-gallery-custom-tools: uiSimCustomTools
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 7 8 up ok expect:shows=Top_knob expect:focus=Top_knob' --out $(ROOT)/docs/ux/screens/240x320i10x5/settings_top_knob.png

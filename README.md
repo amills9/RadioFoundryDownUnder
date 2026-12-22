@@ -27,12 +27,13 @@ enables every Custom Tools entry below. The optional RT3S build script uses a se
 |---|---|---|
 | **1 Pager RX** | Set the receive frequency and baud rate (512, 1200, or 2400), then turn on **Receive only**. Read POCSAG pages on Home or under Messages. | `CONFIG_POCSAG=y` |
 | **2 P25 Site Finder** | Choose **Manual range** or **NSW Preset**, then start **RX-only scan**. Open a result for the detected site details. Select **Listen** to follow unencrypted group calls and see **TSBK/s** and the active talkgroup. | `CONFIG_P25_DISCOVERY=y` |
-| **3 Pager TX** | Set the recipient capcode, message, frequency, baud rate, and power, then send the page. Defaults to 439.9875 MHz, 1200 baud, and the lowest power. | `CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y` |
+| **3 Pager TX** | Set the recipient capcode, message, frequency, baud rate, and power, then send the page. Defaults to 439.9875 MHz, 1200 baud, and the lowest power. | `CONFIG_PAGER_TX=y` |
 | **4 Waterfall** (experimental) | Set **Center frequency** and **Span**, then choose **Start sweep**. Brighter marks show stronger signals. Press **OK** to pause or resume. | `CONFIG_WATERFALL=y` |
 | **5 ACARS RX** (experimental) | Choose a regional frequency preset and turn on **Receive only**. The Australian preset at 131.550 MHz is the default. Read aircraft messages on Home or under Messages. | `CONFIG_ACARS=y` |
 | **6 System Stats** | Open the tool to see CPU load, heap and codeplug usage, uptime, last reset, and battery readings. Open **Details** for storage, stack, and modem counters. | `CONFIG_SYSTEM_STATS=y` |
 | **7 SmartScan** | Select **Zones**, then toggle **Scanning**. Recently active channels stay hot for five minutes by default and get an extra check after every four normal stops. | `CONFIG_SMARTSCAN=y` |
 | **8 P25T Roam** | Choose **Manual range** or **NSW Preset** and optionally select an **RX group list**. Turn on **Receive only** to follow unencrypted group calls across sites on the same system. Open **Neighbors** or **Site history** to see learned sites and recent visits. | `CONFIG_P25_DISCOVERY=y` |
+| **9 Signal Finder** | Choose **Manual range** or a preset (**NSW Preset**, **UHF CB (AU)**), turn the modes you want on, then start **RX-only scan**. Each result shows the frequency, the mode and what was identified: P25 NAC and site, NXDN RAN, YSF DG-ID, or an FM carrier's strength. DMR is not written yet. | `CONFIG_SIGNAL_FINDER=y` |
 
 **POCSAG Trigger:** In **Pager RX → POCSAG Trigger**, enter a capcode and a saved channel number, then select
 **Arm trigger**. A matching page displays in full and pauses paging while the radio listens on the saved channel.
@@ -94,20 +95,21 @@ for the menu paths and controls.
 
 ### Build with Custom Tools
 
-With the DM-32UV toolchain installed, build this checkout with all Custom Tools enabled. See the
-[build guide](docs/dev/building.md) for toolchain and Docker setup.
+Build any supported radio with every Custom Tool it can run. See the [build guide](docs/dev/building.md) for
+toolchain and Docker setup.
 
 ```sh
-make BOARD=dm32 CONFIG_YSF=n CONFIG_POCSAG=y CONFIG_P25_DISCOVERY=y \
-    CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y CONFIG_WATERFALL=y \
-    CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
+make BOARD=dm32 CONFIG_DU_TOOLS=y
 ```
 
-The image is written to `build/dm32/rfoundry_dm32.bin`. This build leaves YSF off to fit all Custom Tools
-within the DM-32UV flash and RAM limits.
+Replace `dm32` with the radio's board name (`dm1701`, `md380`, `md9600`, `mduv380`). The image is written to
+`build/<board>/rfoundry_<board>.bin`. A tool the radio's hardware can't run is left out. Where every tool doesn't fit
+in the radio's flash and RAM, the build turns off the features listed in that board's `DU_MAKE_ROOM` first (on the
+DM-32UV, YSF). For a receive-only image without Pager TX, add `CONFIG_PAGER_TX=n`.
+`tools/du_fit.sh` reports which radios fit and what each gives up ([build configuration](docs/build-config.md#down-under-tools)).
 
-GitHub Actions builds this configuration for release tags. Download the codec-free DM-32UV firmware
-and SHA-256 checksum from the [Releases page](https://github.com/penguinzephyr/RadioFoundryDownUnder/releases).
+GitHub Actions builds every radio that fits for release tags. Download the codec-free firmware for your radio
+and the SHA-256 checksums from the [Releases page](https://github.com/penguinzephyr/RadioFoundryDownUnder/releases).
 The radio displays the build commit at startup.
 
 For the **5 W Retevis RT3S**, [build_radiofoundry_rt3s.sh](build_radiofoundry_rt3s.sh) defaults to a

@@ -12,6 +12,16 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: core/finder/finder_presets.c core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_NSW"
+msgid "NSW Preset"
+msgstr "Preset NSW"
+
+#: core/finder/finder_presets.c
+msgctxt "FINDER_PRESET_UHF_CB"
+msgid "UHF CB (AU)"
+msgstr "UHF CB (AU)"
+
 #: core/satellite/ui.c
 msgctxt "SATELLITE_ERR_TLE_SAVE"
 msgid "Couldn't save satellite TLE"
@@ -4048,6 +4058,11 @@ msgid "Pager TX"
 msgstr "Cercapersone TX"
 
 #: core/ui/ui_menus.c
+msgctxt "FINDER_TITLE"
+msgid "Signal Finder"
+msgstr "Cerca segnali"
+
+#: core/ui/ui_menus.c
 msgctxt "TOOLS_TOAST_RECEIVER_BUSY"
 msgid "Receiver in use: "
 msgstr "Ricevitore in uso: "
@@ -4106,11 +4121,6 @@ msgstr "Errore"
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "Scansione"
-
-#: core/ui/ui_menus.c
-msgctxt "ROAM_SOURCE_NSW"
-msgid "NSW Preset"
-msgstr "Preset NSW"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_SOURCE_MANUAL"
@@ -4271,6 +4281,16 @@ msgstr "Vicino annunciato"
 msgctxt "DISC_SECONDARY"
 msgid "Secondary CC"
 msgstr "CC secondario"
+
+#: core/ui/ui_menus.c
+msgctxt "FINDER_NOT_HERE"
+msgid "Not on this radio"
+msgstr "Non su questa radio"
+
+#: core/ui/ui_menus.c
+msgctxt "FINDER_FOUND_LABEL"
+msgid "Signals found"
+msgstr "Segnali trovati"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_ARM"
