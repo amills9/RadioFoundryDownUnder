@@ -1195,6 +1195,11 @@ and 0x0C read back by hand, and air band AM.
 | 0x0C bit 9 on set-up B | set | set |
 | 0x3D | reads 0x2AAB | reads 0 (user) |
 
+Register `0x43` uses `0x3048` on set-up B while the DMR slot engine owns the receiver, including Tier III.
+When a raw air session or discriminator tap takes the modem, the board selects `0x3028`. This covers conventional
+P25, the P25 trunking control channel, and Phase 2 voice. The raw setting reapplies on retune and the DMR
+setting is restored before the DMR engine resumes. Set-up A uses `0x4048` in both cases.
+
 The data flash can't tell the sections apart: a Puya part (JEDEC 852018) is fitted with both. One radio has a Boya part
 (JEDEC 684018; section 10), which works like the others.
 

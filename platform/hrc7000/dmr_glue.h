@@ -41,6 +41,8 @@ typedef struct {
 #if CONFIG_AIR
 	// The board's receive copy (HRC_BASEBAND: its measured band and rx_eq), board.baseband too; NULL: hrc_baseband
 	const hal_baseband_t *copy;
+	// Optional RF setup for a raw session or tap. Called with the DMR engine halted at both transitions.
+	void (*air_rf)(bool raw);
 #endif
 } hrc_dmr_board_t;
 

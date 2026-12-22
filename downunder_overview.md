@@ -260,6 +260,8 @@ and enable the remaining tools explicitly:
 ```
 
 The DM-32UV script and release build leave YSF off to fit the Custom Tools in flash and RAM.
+On Model B, the receiver uses separate filters for DMR (including Tier III) and raw P25 reception,
+including the P25T control channel and Phase 2 voice.
 
 The separate [RT3S script](build_radiofoundry_rt3s.sh) targets the 5 W Retevis RT3S (MD-UV380 family) with a
 P25-focused configuration and diagnostics. It disables P25 Site Finder and Roam, pager tools, Waterfall,

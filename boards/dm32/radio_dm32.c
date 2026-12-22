@@ -422,6 +422,17 @@ static const hrc_rfburst_board_t rf_board = { .on = burst_on, .off = burst_off, 
 
 static void dmr_tx_end(void);
 
+static bool raw_rf;
+
+#if CONFIG_AIR
+static void air_rf(bool raw)
+{
+	raw_rf = raw;
+	if (mode == RADIO_MODE_DMR && fd.variant->bw_air)
+		fd6818_set_bandwidth(&fd, fd6818_digital_bandwidth(fd.variant, raw));
+}
+#endif
+
 // burst_off() puts the FD6818 back on the RX frequency: the slots between our bursts hear a repeater's outbound
 #if CONFIG_AIR && !defined(BOARD_EXTERNAL_DESCRIPTOR)
 // The receive copy through this radio's RF chip: flat to about 2.7 kHz, and to 3.2 kHz with this measured inverse
@@ -432,6 +443,9 @@ const hal_baseband_t dm32_copy = HRC_BASEBAND(3200u, copy_eq, 8, 3);
 // air_verified: P25 (conventional and trunked) and NXDN at both rates checked both ways (hardware-dm32.md 17.3)
 static const hrc_dmr_board_t dmr_board = { .burst = &rf_board, .tx_end = dmr_tx_end, .listen_split = true,
 	.air_verified = true,
+#if CONFIG_AIR
+	.air_rf = air_rf,
+#endif
 #if CONFIG_AIR && !defined(BOARD_EXTERNAL_DESCRIPTOR)
 	.copy = &dm32_copy,
 #endif
@@ -596,7 +610,7 @@ static bool rx_tune(uint32_t hz, radio_bw_t bw, const subtone_t *tone, bool am, 
 		// receiving already
 	} else if (mode == RADIO_MODE_DMR) {
 		fd6818_set_freq(&fd, synth_hz(hz));
-		fd6818_set_bandwidth(&fd, fd.variant->bw_dmr);
+		fd6818_set_bandwidth(&fd, fd6818_digital_bandwidth(fd.variant, raw_rf));
 		fd6818_set_state(&fd, FD6818_STATE_RX);
 	} else {
 		fd6818_set_freq(&fd, synth_hz(hz));
@@ -724,7 +738,7 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tone)
 			hrc_pin_write(PIN_MIC_PATH, false);
 		}
 		lna(have_rx ? rx_hz : hz, true);
-		fd6818_set_bandwidth(&fd, fd.variant->bw_dmr);
+		fd6818_set_bandwidth(&fd, fd6818_digital_bandwidth(fd.variant, raw_rf));
 		fd6818_set_state(&fd, FD6818_STATE_RX);
 		dmr_keyed = true;
 #if CONFIG_DMR
