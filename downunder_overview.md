@@ -246,7 +246,16 @@ in Site Finder or **Receive only** in Roam.
 
 ## Build profiles and releases
 
-Stable version tags on `downunder` trigger a GitHub Actions build of the DM-32UV with all Custom Tools.
+Stable version tags on `downunder` trigger two DM-32UV builds in GitHub Actions.
+
+| Release asset | Profile |
+| --- | --- |
+| `rfoundry_dm32.bin` | Regular firmware with all eight Custom Tools, including experimental ACARS RX. |
+| `rfoundry_dm32_ysf.bin` | YSF (System Fusion/C4FM) firmware with ACARS RX and the Spanish display language disabled. Waterfall, TFTP, SNMP, and live web control are enabled. |
+
+The Web Flasher's **Target firmware version** picker uses the regular image. To install the YSF image, download
+`rfoundry_dm32_ysf.bin` from GitHub Releases and select the local firmware file in the flasher.
+Both images are listed in the release's `SHA256SUMS`.
 Development tags publish prereleases. The fork distributes firmware through GitHub Releases.
 Open the [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) and choose **Update**
 to update a radio already running RadioFoundry. Connect the radio, then use **Target firmware version** to keep the
@@ -266,7 +275,7 @@ and enable the remaining tools explicitly:
     CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y CONFIG_PAGER_TRIGGER=y
 ```
 
-The standard DM-32UV script profile and release build leave YSF off to fit the Custom Tools in flash and RAM.
+The standard DM-32UV script profile leaves YSF off.
 On Model B, the receiver uses separate filters for DMR (including Tier III) and raw P25 reception,
 including the P25T control channel and Phase 2 voice.
 
@@ -275,16 +284,16 @@ P25-focused configuration and diagnostics. It disables P25 Site Finder and Roam,
 System Stats, SmartScan, and USB networking by default. RT3S builds also include startup and UI stack
 headroom fixes. The [build guide](docs/dev/building.md) covers toolchains and custom configurations.
 
-### YSF test build
+### Local YSF build
 
-Build the DM-32UV test profile with YSF (System Fusion/C4FM) and all eight Custom Tools.
+Build the same YSF profile locally.
 
 ```sh
 ./build_radiofoundry_dm32uv.sh --ysf all stack-check
 ```
 
-The image is `build/dm32-ysf/rfoundry_dm32.bin`. This profile disables SNMP and the radio's live WebSocket
-front panel to fit the firmware and RAM. Cable programming and on-radio modes remain enabled.
+The local image is `build/dm32-ysf/rfoundry_dm32.bin`. GitHub Actions publishes the YSF profile under the
+distinct `rfoundry_dm32_ysf.bin` filename.
 
 In the VFO, press **`*`**, **4** to cycle to **YSF**, then tune a known C4FM channel. To transmit, set
 **YSF callsign** under **Settings → DMR ID and name** and use a channel you are authorized to transmit on.

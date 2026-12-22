@@ -16,9 +16,9 @@ BOARD="dm32"
 BUILD_OPTIONS=(BOARD="$BOARD" CONFIG_POCSAG=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_DEBUGLINK=y CONFIG_PAGER_TX=y)
 if [[ ${1:-} == --ysf ]]; then
     shift
-    # Retain the Custom Tools and adaptive YSF receiver within the flash and RAM limits.
-    BUILD_OPTIONS+=(BUILD=build/dm32-ysf CONFIG_YSF=y CONFIG_SNMP=n CONFIG_NET_WEBCTL=n
-        CONFIG_PAGER_TRIGGER=y CONFIG_WATERFALL=y CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y)
+    # Keep SNMP, live web control, and the adaptive YSF receiver within the flash and RAM limits.
+    BUILD_OPTIONS+=(BUILD=build/dm32-ysf CONFIG_YSF=y CONFIG_LANG_ES=n CONFIG_SNMP=y CONFIG_NET_WEBCTL=y
+        CONFIG_PAGER_TRIGGER=y CONFIG_WATERFALL=y CONFIG_ACARS=n CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y)
 else
     BUILD_OPTIONS+=(CONFIG_YSF=n)
 fi
