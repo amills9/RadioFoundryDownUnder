@@ -13,7 +13,8 @@ GCC_VERSION="14.2.0"
 IMAGE="rfoundry/csky-gcc14:${GCC_VERSION}${SUFFIX}"
 BOARD="dm32"
 # Bench diagnostics and the debug link enable CONFIG_AIR_RAW for pager TX.
-BUILD_OPTIONS=(BOARD="$BOARD" CONFIG_POCSAG=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_DEBUGLINK=y CONFIG_PAGER_TX=y)
+# The Down Under tools and YSF together exceed the DM-32UV flash and RAM limits.
+BUILD_OPTIONS=(BOARD="$BOARD" CONFIG_YSF=n CONFIG_POCSAG=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_DEBUGLINK=y CONFIG_PAGER_TX=y)
 
 # Check Docker is available
 if ! docker info >/dev/null 2>&1; then

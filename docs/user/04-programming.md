@@ -217,9 +217,42 @@ transmit.
 **Sites** and **Channel plan** (per identifier: base frequency, spacing, TX offset, bandwidth) are optional. Without a
 plan entry the radio uses the plan the control channel sends.
 
+### Name P25 sites
+
+1. Open the [Down Under Codeplug Editor](https://penguinzephyr.github.io/RadioFoundryDownUnder/). Select **Open File** and choose a saved codeplug. You can also select **Read from Radio** in Chrome or Edge.
+2. Select **Systems**, then select **Edit** beside the P25 trunking system. Enter the network's **WACN** and **System ID** in hexadecimal so the radio can match labels to that network. A wildcard control-channel NAC can still be used.
+3. Under **Sites**, add or edit a row. Enter the site's broadcast **RFSS** and **Site ID** in decimal. Enter the friendly name in **Name**, up to 16 characters.
+4. In **Control channels**, set a frequency row's **Site** to the number in the corresponding **Sites** row. The **Site** column is a local row number. **Site ID** is the value broadcast by the tower. For example, local site number `0` can point to RFSS `4`, Site ID `27`. **Site name** shows the linked label. Edit the name under **Sites** to update every frequency linked to that row.
+5. Select **Save** in the system dialog, then export the edited codeplug as a **Codeplug File (.bin)** or select **Write to Radio** to load the changes.
+
+P25 Site Finder shows the saved label in the result details when the network and site IDs match. A result without a
+matching label shows **Unknown**. P25T Roam and the Call Focus and Site Focus Home layouts also use matching labels.
+
 **P25 trunked channel:** pick the **System** and the talk group (**TX contact**). **Follow every group of the system**
 follows calls to every talk group, not just the channel's. **Fallback channel** is kept in the codeplug; the radio
 doesn't use it yet and keeps hunting for a control channel. A trunked channel has no frequencies of its own.
+
+### YSF
+
+Pick **YSF** in the channel form's **Mode** for YSF (C4FM voice, DN or VW). Using it on the radio:
+[Channels, zones and the VFO](07-channels-zones-vfo.md#ysf-channels). A YSF channel has no contact or Own ID.
+
+**YSF channel:**
+
+| Field | Meaning |
+|---|---|
+| TX DG-ID | DG-ID sent, 0-99 |
+| RX DG-ID | DG-ID heard, 0-99. 0 hears every DG-ID |
+| TX voice | What PTT sends: DN, or VW (full-rate voice). Both are received |
+
+**Radio tab:**
+
+| Field | Meaning |
+|---|---|
+| YSF callsign | The callsign YSF sends, up to 10 letters, digits, - and /. Blank: none, and the radio won't transmit on YSF |
+
+There is no radio ID field, on purpose: every radio makes its own from its chip, so a codeplug copied to many radios
+never gives two of them the same one ([Your radio ID](07-channels-zones-vfo.md#your-radio-id)).
 
 ### Files
 
@@ -261,7 +294,7 @@ shortened. Saving as qdmr YAML lists what qdmr's format can't hold: SFR settings
 and locations, which are rounded to 6-character grid locators (about 5 km). The Tools page converts between qdmr YAML
 and codeplug files too, and converts an original firmware codeplug to either.
 
-Systems, channel modes (Tier III, P25, NXDN) and **Accept Invalid CRC** go into the qdmr file in a `radioFoundry`
+Systems, channel modes (Tier III, P25, NXDN, YSF) and **Accept Invalid CRC** go into the qdmr file in a `radioFoundry`
 block. qdmr opens the file and ignores the block, and never writes one: save from the Codeplug Editor to keep the block.
 Opening a file with the block replaces the codeplug's systems too. Opening a file without one, such as any file qdmr
 wrote, keeps the systems. Keys are never saved in the file: when the file is opened again in a codeplug that has the

@@ -10,8 +10,8 @@ channel plans from the control channel and follows clear group calls, including 
 that support it. The status bar shows P25T while the follower owns the receiver. It skips grants marked encrypted and mutes calls identified as encrypted by the voice decoder.
 The temporary configuration is receive-only and has no transmit frequency, registration, or affiliation.
 
-Custom Tools > P25 Site Finder accepts start and end frequencies (defaults 400 and 430 MHz), on a 6.25 kHz grid relative
-to the start. The end must align with the step. The radio checks the supported receive band at each tune. Start
+Custom Tools > P25 Site Finder defaults to **NSW Preset**. Select **Manual range** to enter start and end frequencies
+(defaults 400 and 430 MHz) on a 6.25 kHz grid relative to the start. The end must align with the step. The radio checks the supported receive band at each tune. Start
 is refused while paging, scanning, in hotspot/bench mode, or tracking satellites. An active channel transmission
 is aborted before the sweep retunes.
 Starting from a digital channel releases its modem session before opening the scan receiver. An idle DMR repeater
@@ -32,7 +32,8 @@ CRC-validated explicit network/RFSS status are accepted. Partial detections have
 Results are RAM-only, retained until a new scan or restart. Up to 64 distinct NAC/WACN/system/RFSS/site identities
 are retained, with 128 shared detail records (up to 32 acquired per stop) for identifiers, neighbors and secondary
 control channels. Repeated detections retain one identity and prefer an observed frequency matching an advertised
-plan, otherwise the strongest measured RSSI. The received frequency remains distinguishable from the advertised
+plan, otherwise the strongest measured RSSI. The detail screen shows the stored site name when WACN, System ID, RFSS, and Site ID match a codeplug
+record. Without a matching label, the detail screen shows **Unknown**. The received frequency remains distinguishable from the advertised
 frequency. Unknown frequency plans are not invented; the detail screen shows channel numbers and any frequencies
 resolved using that site's learned plan. Raw transmit offset fields are informational, not used to tune or key.
 A capacity counter reports discarded results/details. No codeplug or flash writes are made by discovery.

@@ -104,7 +104,7 @@ static bool band_words(uint32_t freq_10hz, uint16_t *r1a, uint16_t *r40)
 	.r40_tx = 0x3480u
 
 const fd6818_variant_t fd6818_variant_b = { SETUP_B(fm_table, dmr_table, 0x3048u) };
-// The DM-32 set-up B needs the wider digital filter for P25 reception.
+// Set-up B paired with the 6943 modem needs the wider digital filter for P25 reception.
 const fd6818_variant_t fd6818_variant_b_dmr6943 = { SETUP_B(fm_table, dmr_table_6943, 0x3028u) };
 const fd6818_variant_t fd6818_variant_b_dmr_b2f8 = {
 	SETUP_B(fm_gated, dmr_table_b2f8, 0x3048u), .am = am_b2f8, .am_n = TBL_N(am_b2f8)

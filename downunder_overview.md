@@ -72,8 +72,8 @@ the ordinary codeplug. See the [alias limits and CSV rules](docs/user/10-message
 
 Find P25 control channels when you know the likely frequencies but have no site programmed.
 
-1. Choose **Manual range** and set the start and end frequencies for a sweep in 6.25 kHz steps, or choose
-   **NSW Preset** to check 137 known control-channel frequencies below 430 MHz.
+1. Use the default **NSW Preset** to check 137 known control-channel frequencies below 430 MHz, or select
+   **Manual range** and set the start and end frequencies for a sweep in 6.25 kHz steps.
 2. Select **RX-only scan**. Open a result to see the detected NAC, WACN, system ID, RFSS, site ID, signal,
    and any decoded channel plans, alternate control channels, or neighbors.
 3. Select **Listen** to follow supported unencrypted group calls on that site. The screen shows **TSBK/s**
@@ -142,7 +142,7 @@ first verified network by WACN and System ID, learns neighboring control channel
 periodically between calls. If the current site drops out, it tries learned control channels before falling
 back to the scan. It retains the neighbor list until it confirms a different site.
 
-1. Select **Manual range** or **NSW Preset**. Choose **All talkgroups** or a saved **RX group list** before
+1. Use the default **NSW Preset** or select **Manual range**. Choose **All talkgroups** or a saved **RX group list** before
    turning on **Receive only**.
 2. Check **Current site** and **Control channel** to see where the receiver is listening. **Neighbors**
    shows learned sites, and **Site history** retains the last six site visits. Starting a new session clears both lists.
@@ -189,10 +189,15 @@ in the codeplug can match different received NACs. For example, **Heard NAC 1A3 
 detected NAC `1A3`, RFSS `4`, and site `27`. **TSBK/s** counts checksum-valid trunking signaling blocks per
 second on the control channel, which helps assess control-channel reception.
 
-In the Codeplug Editor, open **Systems**, edit the P25 trunking system, and enter labels in **Sites → Name**.
-The **Control channels** table shows those labels beside the site numbers. WACN and System ID must match the received network.
-RFSS and Site ID must match the received site. The two expanded Home layouts show matching labels in smaller type instead of
-the **Detected site** heading. Roam can use the same labels for current, neighboring, and previous sites.
+Open the [Down Under Codeplug Editor](https://penguinzephyr.github.io/RadioFoundryDownUnder/) and follow
+the [P25 site label guide](docs/user/04-programming.md#name-p25-sites). Add names under **Sites**, link each
+frequency to the corresponding local site number under **Control channels**, then save and export the codeplug
+or write the changes to the radio.
+
+The radio matches the detected WACN, System ID, RFSS, and Site ID against the codeplug. The expanded Home
+layouts use the name in the **Detected site** heading. Roam uses matching names for current, neighboring, and
+previous sites. Site Finder shows the matching name in the result details, or **Unknown**.
+
 
 ### Home layouts
 
@@ -236,7 +241,8 @@ in Site Finder or **Receive only** in Roam.
 
 Stable version tags on `downunder` trigger a GitHub Actions build of the DM-32UV with all Custom Tools.
 Development tags publish prereleases. The fork distributes firmware through GitHub Releases.
-The upstream website and Codeplug Editor are maintained separately.
+The [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) accepts the release image
+under **Use my own firmware build**. See the [installation guide](docs/user/02-installing.md#install-a-down-under-release).
 
 For a local DM-32UV build with Docker, use [build_radiofoundry_dm32uv.sh](build_radiofoundry_dm32uv.sh)
 and enable the remaining tools explicitly:
@@ -245,6 +251,8 @@ and enable the remaining tools explicitly:
 ./build_radiofoundry_dm32uv.sh CONFIG_ACARS=y CONFIG_WATERFALL=y \
     CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y CONFIG_PAGER_TRIGGER=y
 ```
+
+The DM-32UV script and release build leave YSF off to fit the Custom Tools in flash and RAM.
 
 The separate [RT3S script](build_radiofoundry_rt3s.sh) targets the 5 W Retevis RT3S (MD-UV380 family) with a
 P25-focused configuration and diagnostics. It disables P25 Site Finder and Roam, pager tools, Waterfall,
