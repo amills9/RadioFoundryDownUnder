@@ -266,7 +266,7 @@ and enable the remaining tools explicitly:
     CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y CONFIG_PAGER_TRIGGER=y
 ```
 
-The DM-32UV script and release build leave YSF off to fit the Custom Tools in flash and RAM.
+The standard DM-32UV script profile and release build leave YSF off to fit the Custom Tools in flash and RAM.
 On Model B, the receiver uses separate filters for DMR (including Tier III) and raw P25 reception,
 including the P25T control channel and Phase 2 voice.
 
@@ -274,3 +274,19 @@ The separate [RT3S script](build_radiofoundry_rt3s.sh) targets the 5 W Retevis R
 P25-focused configuration and diagnostics. It disables P25 Site Finder and Roam, pager tools, Waterfall,
 System Stats, SmartScan, and USB networking by default. RT3S builds also include startup and UI stack
 headroom fixes. The [build guide](docs/dev/building.md) covers toolchains and custom configurations.
+
+### YSF test build
+
+Build the DM-32UV test profile with YSF (System Fusion/C4FM) and all eight Custom Tools.
+
+```sh
+./build_radiofoundry_dm32uv.sh --ysf all stack-check
+```
+
+The image is `build/dm32-ysf/rfoundry_dm32.bin`. This profile disables SNMP and the radio's live WebSocket
+front panel to fit the firmware and RAM. Cable programming and on-radio modes remain enabled.
+
+In the VFO, press **`*`**, **4** to cycle to **YSF**, then tune a known C4FM channel. To transmit, set
+**YSF callsign** under **Settings → DMR ID and name** and use a channel you are authorized to transmit on.
+The [YSF guide](docs/user/07-channels-zones-vfo.md#ysf-in-the-vfo) covers DN, VW, and DG-ID. This profile
+has passed the build and host tests and still needs on-radio testing.
