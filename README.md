@@ -11,6 +11,8 @@ It adds on-radio tools for POCSAG paging, P25 control channel discovery, signal 
 system diagnostics, and adaptive scanning. The base firmware is the work of the [RadioFoundry authors](AUTHORS)
 and remains [MIT licensed](LICENSE).
 
+## [Open the Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/)
+
 ## [Read the Down Under feature guide](downunder_overview.md)
 
 The guide covers every Custom Tool, P25 and Home display changes, codeplug labels, and capcode imports.
