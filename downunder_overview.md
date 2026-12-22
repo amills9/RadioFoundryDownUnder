@@ -79,7 +79,7 @@ the ordinary codeplug. See the [alias limits and CSV rules](docs/user/10-message
 
 Find P25 control channels when you know the likely frequencies but have no site programmed.
 
-1. Use the default **NSW Preset** to check 137 known control-channel frequencies below 430 MHz. Select **VIC Preset** to check 88 listed Victorian RMR control frequencies. Use
+1. Use the default **NSW Preset** to check 137 known control-channel frequencies below 430 MHz. Select **VIC Preset** to check 88 listed control frequencies. Use
    **Manual range** and set the start and end frequencies for a sweep in 6.25 kHz steps.
 2. Select **RX-only scan**. Open a result to see the detected NAC, WACN, system ID, RFSS, site ID, signal,
    and any decoded channel plans, alternate control channels, or neighbors.

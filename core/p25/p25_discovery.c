@@ -35,7 +35,7 @@ static const uint32_t nsw_control_hz[] = {
 #define NSW_CONTROL_COUNT (sizeof nsw_control_hz / sizeof nsw_control_hz[0])
 _Static_assert(NSW_CONTROL_COUNT == 137, "NSW preset channel count");
 
-// Victorian RMR control channels as published in RadioReference system 7679.
+// VIC Preset frequencies, including entries outside the 12.5 kHz grid.
 static const uint32_t vic_control_hz[] = {
 	165375000u, 165412500u, 165487500u, 165625000u, 165712500u, 165725000u,
 	165912500u, 165925000u, 165950000u, 165970000u, 165975000u, 166112500u,
