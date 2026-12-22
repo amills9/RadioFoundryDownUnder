@@ -144,6 +144,7 @@ static bool rf_b;		// the newer RF section: FD6818 set-up B (rf_detect)
 static bool rf_unlocked;	// neither set-up locked the synthesizer: no transmitting
 
 static radio_mode_t mode = RADIO_MODE_FM;
+static volatile bool raw_rf;		// set by the radio task, also read by the RF burst task
 static uint32_t rx_hz;
 static radio_bw_t rx_bw = RADIO_BW_12K5;
 static subtone_t rx_tone;
@@ -341,7 +342,7 @@ static bool ref_trim(int16_t ppb)
 static void burst_switch(void)
 {
 	lna(tx_hz, false);
-	fd6818_dmr_burst_at(&fd, true, fd.variant->bw_dmr, synth_hz(tx_hz));
+	fd6818_dmr_burst_at(&fd, true, fd6818_digital_bandwidth(fd.variant, raw_rf), synth_hz(tx_hz));
 	fd6818_tx_audio(&fd, true);
 }
 
@@ -411,7 +412,7 @@ static void burst_off(hrc_rfburst_wait_fn wait)
 	wait(DM32_DMR_FALL_US);	// the loop's fall as a sleep: spun here at the top priority, it took 1.3 % of the CPU from the codec
 #endif
 	pa_off();
-	fd6818_dmr_burst_at(&fd, false, fd.variant->bw_dmr, synth_hz(rx_hz));
+	fd6818_dmr_burst_at(&fd, false, fd6818_digital_bandwidth(fd.variant, raw_rf), synth_hz(rx_hz));
 	lna(rx_hz, true);
 }
 
@@ -421,8 +422,6 @@ static void burst_off(hrc_rfburst_wait_fn wait)
 static const hrc_rfburst_board_t rf_board = { .on = burst_on, .off = burst_off, .off_after_us = DM32_DMR_OFF_AFTER_US };
 
 static void dmr_tx_end(void);
-
-static bool raw_rf;
 
 #if CONFIG_AIR
 static void air_rf(bool raw)
