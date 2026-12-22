@@ -88,8 +88,8 @@ upload leaves the previous valid bank intact. A committed empty list clears the 
 
 Without a valid committed bank, or on boards without a bank reservation, RICs display without aliases.
 
-The CLI `tools/pager_aliases.py` and the Codeplug Editor's Pager aliases tab import/export CSV (RIC, Agency,
-Alias). A bank upload replaces the entire list; a header-only CSV clears it. Stop paging before programming.
+The CLI `tools/pager_aliases.py` and the Codeplug Editor import and export CSV (RIC, Agency, Alias).
+The editor's Capcodes tab also lets users add, edit, and delete alias records before writing a bank. A bank upload replaces the entire list; a header-only CSV clears it. Stop paging before programming.
 The decoder receives all RICs regardless of the list. Ordinary codeplug writes do not replace the dedicated
 alias banks; export aliases separately.
 

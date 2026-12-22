@@ -50,6 +50,13 @@ receive-only listening on a P25T channel so you can hear follow-up traffic.
 The destination is receive-only while the trigger holds it. Trunked listening sends no affiliation or
 registration, and encrypted P25 trunked calls are skipped.
 
+#### Edit capcodes in the browser
+
+Open **Capcodes (Pager aliases)** in the development Codeplug Editor. Stop Pager RX and select
+**Read aliases from radio** to load the existing list. Export a CSV backup, then add, edit, or delete
+entries. Select **Write aliases to radio** and confirm to replace the list. See the
+[pager alias guide](docs/user/10-messages-and-signaling.md#pager-aliases).
+
 #### Import capcode aliases with Python
 
 Aliases show an agency and name alongside a matching page. Copy the [empty CSV template](tools/pager_aliases.example.csv)

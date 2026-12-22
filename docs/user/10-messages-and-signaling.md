@@ -85,7 +85,13 @@ the capcode and channel when you confirm each entry. After a restart, select **A
 
 ### Pager aliases
 
-Aliases give received capcodes names and can be updated without flashing firmware. Copy the
+Aliases give received capcodes names and can be updated without flashing firmware. In the Codeplug Editor, open
+**Capcodes (Pager aliases)**. Stop Pager RX, connect the radio in Chrome or Edge, and select **Read aliases from radio**.
+Select **Export alias CSV** to keep a backup. Use **Add capcode**, **Edit**, or **Delete** to update the list.
+Select **Write aliases to radio** and confirm to replace the entire list. Firmware with dedicated pager alias banks
+is required. Save an alias CSV separately from the codeplug file.
+
+Copy the
 [header-only CSV template](../../tools/pager_aliases.example.csv) to a private location and add one row per capcode.
 Keep the header `RIC,Agency,Alias`.
 
