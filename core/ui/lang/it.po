@@ -4053,6 +4053,21 @@ msgid "Receiver in use: "
 msgstr "Ricevitore in uso: "
 
 #: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_NSW"
+msgid "NSW Preset"
+msgstr "Preset NSW"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_VIC"
+msgid "VIC Preset"
+msgstr "Preset VIC"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_MANUAL"
+msgid "Manual range"
+msgstr "Intervallo manuale"
+
+#: core/ui/ui_menus.c
 msgctxt "ROAM_ACTIVE"
 msgid "Receive only"
 msgstr "Solo ricezione"
@@ -4106,16 +4121,6 @@ msgstr "Errore"
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "Scansione"
-
-#: core/ui/ui_menus.c
-msgctxt "ROAM_SOURCE_NSW"
-msgid "NSW Preset"
-msgstr "Preset NSW"
-
-#: core/ui/ui_menus.c
-msgctxt "ROAM_SOURCE_MANUAL"
-msgid "Manual range"
-msgstr "Intervallo manuale"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_HISTORY_EMPTY"

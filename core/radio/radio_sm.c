@@ -10854,17 +10854,21 @@ static void discovery_leave(radio_sm_t *sm, uint32_t now)
 	changed(sm);
 }
 
-static bool discovery_sweep_begin(uint32_t start, uint32_t end)
+static bool discovery_sweep_begin(int32_t source, uint32_t end)
 {
-	if (!start && !end)
+	if (source == RADIO_P25_DISCOVERY_NSW || (!source && !end))
 		return p25_discovery_begin_nsw(board.air);
+	if (source == RADIO_P25_DISCOVERY_VIC)
+		return p25_discovery_begin_vic(board.air);
+	if (source <= 0) return false;
+	uint32_t start = (uint32_t)source;
 	return start <= end && (end - start) % P25_DISCOVERY_STEP == 0 &&
 	       board_in_band(start, false) && board_in_band(end, false) &&
 	       !radio_listen_band(start) && !radio_listen_band(end) &&
 	       p25_discovery_begin(board.air, start, end);
 }
 
-static void discovery_enter(radio_sm_t *sm, uint32_t start, uint32_t end, uint32_t now)
+static void discovery_enter(radio_sm_t *sm, int32_t start, uint32_t end, uint32_t now)
 {
 	if (sm->discovery_held || sm->hotspot || BENCH_HELD(sm) || sm->power_off_req ||
 #if CONFIG_POCSAG
@@ -11484,10 +11488,10 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 #endif
 #if CONFIG_P25_DISCOVERY
 	if (req->type == RREQ_P25_ROAM) {
-		if (!sm->discovery_held && (req->arg > 0 || (!req->arg && !req->arg2))) {
-			discovery_enter(sm, (uint32_t)req->arg, req->arg2, now_ms);
+		if (!sm->discovery_held) {
+			discovery_enter(sm, req->arg, req->arg2, now_ms);
 			if (sm->discovery_held) {
-				sm->roam_start = (uint32_t)req->arg;
+				sm->roam_start = req->arg;
 				sm->roam_end = req->arg2;
 				sm->roam_rx_group = req->p25_roam_group;
 				sm->view.p25_roam_wacn = UINT32_MAX;
@@ -11503,8 +11507,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 		return;
 	}
 	if (req->type == RREQ_P25_DISCOVERY) {
-		if (req->arg == RADIO_P25_DISCOVERY_NSW) discovery_enter(sm, 0, 0, now_ms);
-		else if (req->arg > 0) discovery_enter(sm, (uint32_t)req->arg, req->arg2, now_ms);
+		if (req->arg) discovery_enter(sm, req->arg, req->arg2, now_ms);
 		else if (sm->discovery_held) {
 			if (sm->ptt) {
 				discovery_stop_audio(sm);

@@ -712,9 +712,9 @@ void radio_req_p25_hold(void);
 #endif
 #if CONFIG_P25_DISCOVERY
 #include "p25/p25_discovery.h"
-enum { RADIO_P25_DISCOVERY_NSW = -1 };
+enum { RADIO_P25_DISCOVERY_NSW = -1, RADIO_P25_DISCOVERY_VIC = -2 };
 void radio_req_discovery(int32_t start, uint32_t end);
-void radio_req_p25_roam(uint32_t start, uint32_t end, uint16_t rx_group); // both zero selects NSW Preset
+void radio_req_p25_roam(int32_t start, uint32_t end, uint16_t rx_group); // positive start Hz or a preset
 void radio_req_discovery_listen(unsigned index);
 void radio_discovery_status(p25_discovery_status_t *out);
 bool radio_discovery_result(unsigned index, p25_discovery_site_t *out);

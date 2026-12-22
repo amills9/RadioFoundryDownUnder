@@ -221,7 +221,7 @@ typedef enum {
 	RREQ_P25_HOLD,
 	RREQ_P25_ROAM,
 	RREQ_P25_DISCOVERY_LISTEN, // result index
-	RREQ_P25_DISCOVERY, // arg: start Hz, RADIO_P25_DISCOVERY_NSW, or 0 to stop; arg2: end Hz
+	RREQ_P25_DISCOVERY, // arg: start Hz, preset, or 0 to stop; arg2: end Hz
 	RREQ_PAGER_TRIGGER, // capcode and saved P25 trunked channel, or channel zero to disarm
 	RREQ_PAGER_RESUME,
 	RREQ_PAGER,	// arg: receive Hz (0 = stop), arg2: baud
@@ -371,7 +371,8 @@ typedef struct {
 #if CONFIG_P25_DISCOVERY
 	bool discovery_held, discovery_open, discovery_exit;
 	uint32_t discovery_since;
-	uint32_t roam_start, roam_end;
+	int32_t roam_start;
+	uint32_t roam_end;
 	uint16_t roam_rx_group;
 #endif
 #if CONFIG_POCSAG

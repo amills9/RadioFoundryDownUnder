@@ -550,10 +550,11 @@ void radio_req_discovery(int32_t start, uint32_t end)
 {
 	if (start) {
 		bool nsw = start == RADIO_P25_DISCOVERY_NSW;
-		uint32_t first = nsw ? 413112500u : (uint32_t)start;
-		uint32_t last = nsw ? 423700000u : end;
+		bool vic = start == RADIO_P25_DISCOVERY_VIC;
+		uint32_t first = nsw ? 413112500u : vic ? 165375000u : (uint32_t)start;
+		uint32_t last = nsw ? 423700000u : vic ? 168187500u : end;
 		disc_sim = (p25_discovery_status_t){ .start = first, .end = last, .hz = first,
-			.total = nsw ? 137u : (last - first) / P25_DISCOVERY_STEP + 1u,
+			.total = nsw ? 137u : vic ? 88u : (last - first) / P25_DISCOVERY_STEP + 1u,
 			.held = true, .scanning = true, .count = 2 };
 	} else {
 		disc_sim.held = disc_sim.scanning = false;
@@ -561,10 +562,10 @@ void radio_req_discovery(int32_t start, uint32_t end)
 		sim_discovery_listening(false);
 	}
 }
-void radio_req_p25_roam(uint32_t start, uint32_t end, uint16_t rx_group)
+void radio_req_p25_roam(int32_t start, uint32_t end, uint16_t rx_group)
 {
 	(void)rx_group;
-	radio_req_discovery(start ? (int32_t)start : RADIO_P25_DISCOVERY_NSW, end);
+	radio_req_discovery(start ? start : RADIO_P25_DISCOVERY_NSW, end);
 	sim_roaming(true);
 }
 void radio_req_discovery_listen(unsigned index)
