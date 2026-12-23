@@ -826,7 +826,9 @@ static void sm_out(const air_chunk_t *c, void *ctx)
 // and gap flag)
 static void rx_samples(hrc6000_air_t *a)
 {
-	for (;;) {
+	// The interrupt can refill the ring while decoding. Give the task a chance to
+	// wait between polls even when the modem never catches up with live samples.
+	for (unsigned halves = 0; halves < HRC6000_AIR_RING / HALF; halves++) {
 		uint32_t h = a->rhead, t = a->rtail;
 		__atomic_thread_fence(__ATOMIC_ACQUIRE);
 		if (t == h || !a->open) {

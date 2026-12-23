@@ -1155,6 +1155,9 @@ and 0x81 are read first and written back at close.
   and the three lines' NVIC bits (`airp.copy_lost_regs`, laid out as `dmr.modem_lost_regs`). A lost edge on the
   system line alone doesn't get here: the board's check for a line left low keeps running under a session and pends
   the handler. A half dropped for a full ring holds the watchdog off (the copy runs; the task is behind).
+- A receive poll processes at most two FM-copy halves, even when the interrupt refills the ring during decoding.
+  The Cortex-M provider task uses `watchdog_rest_ms` between air-session polls when pending notifications have
+  kept idle out. The wait lets idle feed the watchdog; the modem never feeds or extends the watchdog itself.
 - The same ring is the board's `hal_baseband_t` receive tap while no session is open (the board's own `hal_baseband_t`, built with `HRC_GLUE_BASEBAND`: its measured band and `rx_eq`). The
   board's mode change suspends the tap the same way as a session, and the mode entry (`rx_restart`) sets the tap's
   copy up again. A retune (`rx_restart` with the copy running) leaves a running tap copy unchanged.
