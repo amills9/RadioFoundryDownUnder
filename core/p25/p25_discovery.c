@@ -7,10 +7,9 @@
 #include "air/air_session.h"
 #include <string.h>
 
-// The NSW preset's list (core/finder/finder_presets.c, shared with Signal Finder)
-#define NSW (&finder_presets[FINDER_PRESET_NSW_PSN])
+// The NSW and VIC preset lists are in core/finder/finder_presets.c, shared with Signal Finder
 
-static bool nsw_scan;
+static const finder_preset_t *preset;	// the preset being swept, or NULL for a range
 static p25_discovery_status_t status;
 static p25_discovery_site_t sites[P25_DISCOVERY_MAX];
 static p25_discovery_detail_t details[P25_DISCOVERY_DETAILS];
@@ -124,18 +123,22 @@ bool p25_discovery_begin(const hal_air_t *air, uint32_t start, uint32_t end)
 	status = (p25_discovery_status_t){ .start = start, .end = end, .hz = start,
 		.total = (end - start) / P25_DISCOVERY_STEP + 1u, .held = true, .scanning = true };
 	used = 0;
-	nsw_scan = false;
+	preset = NULL;
 	return true;
 }
 
-bool p25_discovery_begin_nsw(const hal_air_t *air)
+static bool begin_preset(const hal_air_t *air, unsigned which)
 {
-	if (!p25_discovery_begin(air, NSW->hz[0], NSW->hz[NSW->count - 1u]))
+	const finder_preset_t *p = &finder_presets[which];
+	if (!p25_discovery_begin(air, p->hz[0], p->hz[p->count - 1u]))
 		return false;
-	status.total = NSW->count;
-	nsw_scan = true;
+	status.total = p->count;
+	preset = p;
 	return true;
 }
+
+bool p25_discovery_begin_nsw(const hal_air_t *air) { return begin_preset(air, FINDER_PRESET_NSW_PSN); }
+bool p25_discovery_begin_vic(const hal_air_t *air) { return begin_preset(air, FINDER_PRESET_VIC_PSN); }
 
 static bool open_at(uint32_t hz)
 {
@@ -208,9 +211,9 @@ void p25_discovery_finish_frequency(int16_t rssi)
 		}
 	} else if (p25_discovery_signal()) ++status.partial;
 	++status.checked;
-	if (nsw_scan) {
+	if (preset) {
 		if (status.checked < status.total)
-			status.hz = NSW->hz[status.checked];
+			status.hz = preset->hz[status.checked];
 		else
 			status.scanning = false;
 	} else if (status.end - status.hz < P25_DISCOVERY_STEP) status.scanning = false;

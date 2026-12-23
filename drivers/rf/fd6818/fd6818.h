@@ -56,6 +56,7 @@ typedef struct {
 	const fd6818_regval_t *burst_tx;
 	uint16_t burst_tx_n;
 	uint16_t bw_fm_25k, bw_fm_12k5, bw_dmr;	// 0x43 values
+	uint16_t bw_air;				// raw samples, or 0 to use bw_dmr
 	uint32_t park_10hz;			// where post_init leaves the synthesizer, 0 if it doesn't tune
 	// fd6818_rx_sleep's 0x37 words: asleep in FM, asleep in DMR, awake. 0 = the default's (0x1D11, 0x1D00, then
 	// 0x1F1F and 0x1F0F)
@@ -72,6 +73,12 @@ typedef struct {
 	const fd6818_rx_band_t *rx_band;
 	uint8_t rx_band_n;
 } fd6818_variant_t;
+
+static inline uint16_t fd6818_digital_bandwidth(const fd6818_variant_t *variant, bool raw)
+{
+	return raw && variant->bw_air ? variant->bw_air : variant->bw_dmr;
+}
+
 
 extern const fd6818_variant_t fd6818_variant_default;
 // Set-up B (fd6818_setup_b.c), for the parts whose synthesizer doesn't lock on the default, with two sets of DMR

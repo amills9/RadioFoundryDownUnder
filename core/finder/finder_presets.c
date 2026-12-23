@@ -34,6 +34,26 @@ static const uint32_t nsw_psn_hz[] = {
 };
 _Static_assert(sizeof nsw_psn_hz / sizeof nsw_psn_hz[0] == 137, "NSW preset channel count");
 
+// VIC Preset: Victorian public safety control channels, including entries outside the 12.5 kHz grid
+static const uint32_t vic_psn_hz[] = {
+	165375000u, 165412500u, 165487500u, 165625000u, 165712500u, 165725000u,
+	165912500u, 165925000u, 165950000u, 165970000u, 165975000u, 166112500u,
+	166125000u, 166187500u, 166200000u, 166225000u, 166250000u, 166262500u,
+	166275000u, 166300000u, 166312500u, 166325000u, 166337500u, 166350000u,
+	166362500u, 166375000u, 166387500u, 166400000u, 166412500u, 166425000u,
+	166437500u, 166450000u, 166462500u, 166475000u, 166487500u, 166500000u,
+	166512500u, 166525000u, 166537500u, 166550000u, 166562000u, 166562500u,
+	166575000u, 166587500u, 166600000u, 166612500u, 166625000u, 166637500u,
+	166650000u, 166662500u, 166675000u, 166687500u, 167600000u, 167612500u,
+	167625000u, 167637500u, 167662500u, 167750000u, 167762500u, 167800000u,
+	167812500u, 167825000u, 167837500u, 167850000u, 167862500u, 167875000u,
+	167900000u, 167912500u, 167925000u, 167937500u, 167950000u, 167962500u,
+	167975000u, 167987500u, 168000000u, 168012500u, 168050000u, 168062500u,
+	168075000u, 168087500u, 168100000u, 168112500u, 168125000u, 168137500u,
+	168150000u, 168162500u, 168175000u, 168187500u,
+};
+_Static_assert(sizeof vic_psn_hz / sizeof vic_psn_hz[0] == 88, "VIC preset channel count");
+
 // Australian UHF CB, channels 1-80: 476.425 MHz in 12.5 kHz steps (the ACMA's 80-channel plan)
 #define CB(n) (476425000u + 12500u * (n))
 #define CB8(n) CB(n), CB(n + 1), CB(n + 2), CB(n + 3), CB(n + 4), CB(n + 5), CB(n + 6), CB(n + 7)
@@ -43,6 +63,8 @@ _Static_assert(sizeof au_uhf_cb_hz / sizeof au_uhf_cb_hz[0] == 80, "UHF CB chann
 const finder_preset_t finder_presets[FINDER_PRESETS] = {
 	[FINDER_PRESET_NSW_PSN] = { TRN(ROAM_SOURCE_NSW, "NSW Preset"), FINDER_BIT(FINDER_P25),
 		sizeof nsw_psn_hz / sizeof nsw_psn_hz[0], nsw_psn_hz },
+	[FINDER_PRESET_VIC_PSN] = { TRN(ROAM_SOURCE_VIC, "VIC Preset"), FINDER_BIT(FINDER_P25),
+		sizeof vic_psn_hz / sizeof vic_psn_hz[0], vic_psn_hz },
 	[FINDER_PRESET_AU_UHF_CB] = { TRN(FINDER_PRESET_UHF_CB, "UHF CB (AU)"), FINDER_BIT(FINDER_FM) | FINDER_BIT(FINDER_DMR),
 		sizeof au_uhf_cb_hz / sizeof au_uhf_cb_hz[0], au_uhf_cb_hz },
 };

@@ -17,6 +17,11 @@ msgctxt "ROAM_SOURCE_NSW"
 msgid "NSW Preset"
 msgstr "Préréglage NSW"
 
+#: core/finder/finder_presets.c core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_VIC"
+msgid "VIC Preset"
+msgstr "Préréglage VIC"
+
 #: core/finder/finder_presets.c
 msgctxt "FINDER_PRESET_UHF_CB"
 msgid "UHF CB (AU)"
@@ -4068,6 +4073,11 @@ msgid "Receiver in use: "
 msgstr "Récepteur utilisé : "
 
 #: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_MANUAL"
+msgid "Manual range"
+msgstr "Plage manuelle"
+
+#: core/ui/ui_menus.c
 msgctxt "ROAM_ACTIVE"
 msgid "Receive only"
 msgstr "Réception seule"
@@ -4121,11 +4131,6 @@ msgstr "Échec"
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "Scan en cours"
-
-#: core/ui/ui_menus.c
-msgctxt "ROAM_SOURCE_MANUAL"
-msgid "Manual range"
-msgstr "Plage manuelle"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_HISTORY_EMPTY"

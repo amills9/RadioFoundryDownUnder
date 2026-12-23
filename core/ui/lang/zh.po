@@ -19,6 +19,11 @@ msgctxt "ROAM_SOURCE_NSW"
 msgid "NSW Preset"
 msgstr "NSW 预设"
 
+#: core/finder/finder_presets.c core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_VIC"
+msgid "VIC Preset"
+msgstr "VIC 预设"
+
 #: core/finder/finder_presets.c
 msgctxt "FINDER_PRESET_UHF_CB"
 msgid "UHF CB (AU)"
@@ -4070,6 +4075,11 @@ msgid "Receiver in use: "
 msgstr "接收机使用中： "
 
 #: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_MANUAL"
+msgid "Manual range"
+msgstr "自定范围"
+
+#: core/ui/ui_menus.c
 msgctxt "ROAM_ACTIVE"
 msgid "Receive only"
 msgstr "仅接收"
@@ -4123,11 +4133,6 @@ msgstr "失败"
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "正在扫描"
-
-#: core/ui/ui_menus.c
-msgctxt "ROAM_SOURCE_MANUAL"
-msgid "Manual range"
-msgstr "自定范围"
 
 #: core/ui/ui_menus.c
 msgctxt "ROAM_HISTORY_EMPTY"

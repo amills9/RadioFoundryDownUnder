@@ -21,6 +21,10 @@ Open the [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDo
 Select your radio, choose **Use my own firmware build**, then select the downloaded image under **Firmware file (.bin)**.
 Follow the on-screen steps to back up and install. The releases page lists the available firmware images and their SHA-256 checksums.
 
+To update from an existing RadioFoundry installation, open **Update** in the Down Under Web Flasher and connect
+the radio. **Target firmware version** defaults to the latest stable release. Select another listed version if
+needed, then continue. The flasher checks the published SHA-256 before preparing the update.
+
 ## What you need
 
 | Item | Where it comes from |

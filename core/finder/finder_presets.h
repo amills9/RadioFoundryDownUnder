@@ -15,6 +15,6 @@ typedef struct {
 	const uint32_t *hz;	// ascending
 } finder_preset_t;
 
-enum { FINDER_PRESET_NSW_PSN, FINDER_PRESET_AU_UHF_CB, FINDER_PRESETS };
+enum { FINDER_PRESET_NSW_PSN, FINDER_PRESET_VIC_PSN, FINDER_PRESET_AU_UHF_CB, FINDER_PRESETS };
 extern const finder_preset_t finder_presets[FINDER_PRESETS];
 #endif

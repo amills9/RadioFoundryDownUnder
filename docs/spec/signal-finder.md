@@ -69,9 +69,10 @@ sets the mode toggles to those modes. They can still be changed.
 | Preset | Frequencies | Modes |
 |---|---|---|
 | NSW Preset | 137 published control channels of the NSW public safety network | P25 |
+| VIC Preset | 88 listed control channels from 165.3750 to 168.1875 MHz | P25 |
 | UHF CB (AU) | 80 channels from 476.425 MHz in 12.5 kHz steps | FM |
 
-P25 Site Finder uses the same NSW list. To add a region, add a list and its entry in `finder_preset_t finder_presets[]`,
+P25 Site Finder and P25T Roam use the same NSW and VIC lists. To add a region, add a list and its entry in `finder_preset_t finder_presets[]`,
 and a `TRN` name key.
 
 ## 5. Results

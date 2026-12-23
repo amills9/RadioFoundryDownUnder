@@ -4,6 +4,7 @@
 name: Codeplug Editor Pages
 
 on:
+  workflow_call:
   push:
     branches: [downunder]
 
@@ -22,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: downunder
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -31,8 +33,12 @@ jobs:
       - name: Build the static editor and its assets
         run: |
           python site/build.py --strict --out build/pages \
-            --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+            --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --ref downunder
           cp site/templates/pages-editor-redirect.html build/pages/index.html
+      - name: Mirror published Down Under firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python site/downunder-releases.py build/pages "$GITHUB_REPOSITORY"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: build/pages

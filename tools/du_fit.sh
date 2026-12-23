@@ -7,7 +7,7 @@
 # (boards/<board>/config.mk) is what it gives up to fit.
 #
 #   tools/du_fit.sh                      every board whose toolchain this machine has
-#   tools/du_fit.sh dm1701 md380         these boards only
+#   tools/du_fit.sh <board> <board>      these boards only (tools/boards.py list)
 #   ARM_GCC_DIR=/opt/arm/bin/ tools/du_fit.sh    a toolchain other than the one on PATH (as make takes it)
 #   JOBS=4 tools/du_fit.sh               parallel make jobs (default: the CPU count)
 #   KEEP=1 tools/du_fit.sh               keep the build trees (build/du-<board>; removed by default once reported)

@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+"""Copy published DM-32UV firmware and its verified checksums into the Pages build."""
+
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+IMAGE = "rfoundry_dm32.bin"
+VERSION = re.compile(r"v(\d+)\.(\d+)(?:\.(\d+))?(?:-dev\.?(\d+))?")
+
+
+def gh(*args):
+    return subprocess.check_output(["gh", *args], text=True)
+
+
+def main():
+    root = Path(sys.argv[1])
+    repo = sys.argv[2]
+    releases = json.loads(gh("api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100"))
+    versions = []
+    for release in (entry for page in releases for entry in page):
+        tag = release["tag_name"]
+        match = VERSION.fullmatch(tag)
+        assets = {a["name"] for a in release["assets"] if a["state"] == "uploaded"}
+        if not match or release["draft"] or not {IMAGE, "SHA256SUMS"} <= assets:
+            continue
+        folder = root / "downunder-firmware" / tag
+        folder.mkdir(parents=True, exist_ok=True)
+        gh("release", "download", tag, "--repo", repo, "--pattern", IMAGE, "--pattern", "SHA256SUMS",
+           "--dir", str(folder), "--clobber")
+        hashes = [line.split() for line in (folder / "SHA256SUMS").read_text().splitlines()]
+        digest = hashlib.sha256((folder / IMAGE).read_bytes()).hexdigest()
+        if [digest, IMAGE] not in hashes:
+            raise ValueError(f"{tag}: firmware checksum mismatch")
+        major, minor, patch, dev = match.groups()
+        versions.append(((int(major), int(minor), int(patch or 0), dev is None, int(dev or 0)),
+                         {"version": tag, "prerelease": release["prerelease"], "sha256": digest}))
+    versions.sort(key=lambda item: item[0], reverse=True)
+    entries = [entry for _, entry in versions]
+    latest = next((entry["version"] for entry in entries if not entry["prerelease"]), None)
+    (root / "data" / "downunder-releases.json").write_text(json.dumps({"latest": latest, "releases": entries}) + "\n")
+
+
+if __name__ == "__main__":
+    main()

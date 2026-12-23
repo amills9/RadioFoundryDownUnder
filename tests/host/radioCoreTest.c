@@ -15532,6 +15532,31 @@ static void test_discovery(void)
 	      hw.rx_hz == 423700000u && hw.tx_calls == txs);
 	req(RREQ_P25_DISCOVERY, 0);
 
+	req(RREQ_P25_DISCOVERY, RADIO_P25_DISCOVERY_VIC);
+	p25_discovery_status(&st);
+	CHECK(st.held && st.scanning && st.total == 88 && hw.rx_hz == 165375000u);
+	previous = 0;
+	bool off_grid_165 = false, off_grid_166 = false;
+	for (unsigned i = 0; i < 88; ++i) {
+		p25_discovery_status(&st);
+		CHECK(st.scanning && st.checked == i && st.hz > previous && hw.rx_hz == st.hz);
+		if (st.hz == 165970000u) off_grid_165 = true;
+		if (st.hz == 166562000u) off_grid_166 = true;
+		previous = st.hz;
+		run(250);
+	}
+	p25_discovery_status(&st);
+	CHECK(!st.scanning && !st.failed && st.checked == 88 && previous == 168187500u);
+	CHECK(off_grid_165 && off_grid_166 && hw.tx_calls == txs);
+	req(RREQ_P25_DISCOVERY, 0);
+
+	r.arg = RADIO_P25_DISCOVERY_VIC;
+	radio_sm_request(&sm, &r, now);
+	CHECK(sm.view.p25_roaming && hw.rx_hz == 165375000u);
+	p25_discovery_status(&st);
+	CHECK(st.total == 88 && st.scanning);
+	req(RREQ_P25_DISCOVERY, 0);
+
 }
 #endif
 

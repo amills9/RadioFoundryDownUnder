@@ -7122,13 +7122,28 @@ static uint8_t disc_edit, disc_digits_len;
 static char disc_digits[12];
 static int disc_site = -1;
 static bool disc_listen_requested;
-static bool disc_nsw = true;
+typedef enum { DISC_SOURCE_NSW, DISC_SOURCE_VIC, DISC_SOURCE_MANUAL, DISC_SOURCE_COUNT } disc_source_t;
+static disc_source_t disc_source = DISC_SOURCE_NSW;
+
+static const char *discovery_source_label(disc_source_t source)
+{
+	if (source == DISC_SOURCE_NSW) return TR(ROAM_SOURCE_NSW, "NSW Preset");
+	if (source == DISC_SOURCE_VIC) return TR(ROAM_SOURCE_VIC, "VIC Preset");
+	return TR(ROAM_SOURCE_MANUAL, "Manual range");
+}
+
+static int32_t discovery_source_start(disc_source_t source, uint32_t start)
+{
+	if (source == DISC_SOURCE_NSW) return RADIO_P25_DISCOVERY_NSW;
+	if (source == DISC_SOURCE_VIC) return RADIO_P25_DISCOVERY_VIC;
+	return (int32_t)start;
+}
 enum { DISC_RUN, DISC_SOURCE, DISC_START, DISC_END, DISC_STEP, DISC_FREQ, DISC_CHECKED, DISC_FOUND, DISC_PARTIAL, DISC_DROPPED, DISC_ROWS };
 enum { DS_LISTEN, DS_RATE, DS_TALKGROUP, DS_NAME, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
 static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_requested = false; }
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
 static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
-static bool roam_nsw = true;
+static disc_source_t roam_source = DISC_SOURCE_NSW;
 enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_HOLD, ROAM_GROUP, ROAM_ROWS };
 static uint16_t p25_roam_count(void) { return CONFIG_DMR ? ROAM_ROWS : ROAM_GROUP; }
 
@@ -7170,10 +7185,10 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		       v->p25_roaming ? TR(DISC_SCANNING, "Scanning") : TR(VALUE_OFF, "Off"));
 		break;
 	case ROAM_SOURCE:
-		sb_str(&b, roam_nsw ? TR(ROAM_SOURCE_NSW, "NSW Preset") : TR(ROAM_SOURCE_MANUAL, "Manual range"));
+		sb_str(&b, discovery_source_label(roam_source));
 		break;
 	case ROAM_START: case ROAM_END:
-		if (roam_nsw) sb_str(&b, "--");
+		if (roam_source != DISC_SOURCE_MANUAL) sb_str(&b, "--");
 		else if (disc_edit == i + 1u) sb_str(&b, disc_digits);
 		else sb_freq(&b, i == ROAM_START ? roam_start : roam_end);
 		break;
@@ -7286,7 +7301,7 @@ static void p25_roam_select(uint16_t i, bool hold)
 #if CONFIG_DMR
 			group = roam_rx_group;
 #endif
-			radio_req_p25_roam(roam_nsw ? 0 : roam_start, roam_nsw ? 0 : roam_end, group);
+			radio_req_p25_roam(discovery_source_start(roam_source, roam_start), roam_end, group);
 		}
 #if CONFIG_DMR
 	} else if (i == ROAM_GROUP && !ui_view()->p25_roaming) {
@@ -7295,10 +7310,10 @@ static void p25_roam_select(uint16_t i, bool hold)
 	} else if (i == ROAM_HOLD) {
 		ui_p25_hold_toggle();
 	} else if (i == ROAM_SOURCE && !ui_view()->p25_roaming) {
-		roam_nsw = !roam_nsw;
+		roam_source = (roam_source + 1) % DISC_SOURCE_COUNT;
 	} else if (i == ROAM_NEIGHBORS || i == ROAM_HISTORY) {
 		ui_push(i == ROAM_HISTORY ? SCR_P25_ROAM_HISTORY : SCR_P25_ROAM_NEIGHBORS, 0);
-	} else if (!roam_nsw && !ui_view()->p25_roaming && (i == ROAM_START || i == ROAM_END)) {
+	} else if (roam_source == DISC_SOURCE_MANUAL && !ui_view()->p25_roaming && (i == ROAM_START || i == ROAM_END)) {
 		disc_edit = (uint8_t)(i + 1u);
 		disc_digits_len = 0;
 		disc_digits[0] = 0;
@@ -7345,14 +7360,14 @@ static void disc_item(uint16_t i, ui_item_t *it)
 			case DISC_RUN: sb_str(&b, st.scanning ? TR(DISC_SCANNING, "Scanning") : st.failed ? TR(DISC_FAILED, "Failed") :
 				st.held ? TR(DISC_DONE, "Done - RX only") : TR(VALUE_OFF, "Off")); break;
 			case DISC_SOURCE:
-				sb_str(&b, disc_nsw ? TR(ROAM_SOURCE_NSW, "NSW Preset") : TR(ROAM_SOURCE_MANUAL, "Manual range"));
+				sb_str(&b, discovery_source_label(disc_source));
 				break;
 			case DISC_START: case DISC_END:
-				if (disc_nsw) sb_str(&b, "--");
+				if (disc_source != DISC_SOURCE_MANUAL) sb_str(&b, "--");
 				else if (disc_edit == i + 1u) sb_str(&b, disc_digits);
 				else sb_freq(&b, i == DISC_START ? disc_start : disc_end);
 				break;
-			case DISC_STEP: sb_str(&b, disc_nsw ? "--" : "6.25 kHz"); break;
+			case DISC_STEP: sb_str(&b, disc_source == DISC_SOURCE_MANUAL ? "6.25 kHz" : "--"); break;
 			case DISC_FREQ: if (st.hz) sb_freq(&b, st.hz); break;
 			case DISC_CHECKED:
 				sb_u32(&b, st.checked, 1);
@@ -7480,10 +7495,10 @@ static void disc_select(uint16_t i, bool hold)
 		if (st.held)
 			radio_req_discovery(0, 0);
 		else if (!receiver_in_use())
-			radio_req_discovery(disc_nsw ? RADIO_P25_DISCOVERY_NSW : (int32_t)disc_start, disc_end);
+			radio_req_discovery(discovery_source_start(disc_source, disc_start), disc_end);
 	} else if (!st.held && i == DISC_SOURCE) {
-		disc_nsw = !disc_nsw;
-	} else if (!st.held && !disc_nsw && (i == DISC_START || i == DISC_END)) {
+		disc_source = (disc_source + 1) % DISC_SOURCE_COUNT;
+	} else if (!st.held && disc_source == DISC_SOURCE_MANUAL && (i == DISC_START || i == DISC_END)) {
 		disc_edit = (uint8_t)(i + 1u); disc_digits_len = 0; disc_digits[0] = 0;
 	} else if (i >= DISC_ROWS) { disc_site = i - DISC_ROWS; ui_frame()->focus = ui_frame()->top = 0; }
 	ui_dirty();

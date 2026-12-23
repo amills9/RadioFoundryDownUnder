@@ -197,6 +197,8 @@ static void test_presets(void)
 			CHECK(pr->hz[i] > pr->hz[i - 1u], "preset %u ascending at %u", p, i);
 	}
 	CHECK(finder_presets[FINDER_PRESET_NSW_PSN].count == 137, "the NSW list");
+	CHECK(finder_presets[FINDER_PRESET_VIC_PSN].count == 88 && finder_presets[FINDER_PRESET_VIC_PSN].hz[0] == 165375000u,
+	      "the VIC list");
 	CHECK(finder_presets[FINDER_PRESET_AU_UHF_CB].count == 80 && finder_presets[FINDER_PRESET_AU_UHF_CB].hz[0] == 476425000u,
 	      "UHF CB channel 1");
 	CHECK(!finder_begin_preset(NULL, FINDER_ALL, FINDER_PRESETS), "no such preset");

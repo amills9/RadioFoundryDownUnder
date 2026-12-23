@@ -247,7 +247,7 @@ the channel. Pager TX still uses the normal transmit checks.
 
 ## P25 Site Finder
 
-On builds with the optional P25 discovery feature, open **Custom Tools > P25 Site Finder** from an FM or digital channel. Stop other receiver services first. **Scan source** defaults to **NSW Preset**, which checks the same 137 frequencies used by P25T Roam.
+On builds with the optional P25 discovery feature, open **Custom Tools > P25 Site Finder** from an FM or digital channel. Stop other receiver services first. **Scan source** defaults to **NSW Preset**, which checks the same 137 frequencies used by P25T Roam. Select **VIC Preset** to check 88 listed control frequencies.
 Choose **Manual range** to sweep the start and end frequencies in 6.25 kHz steps (default 400–430 MHz). Select **RX-only scan** to start. A wide manual sweep can take 20 minutes or more. Confirmed control channels appear
 below the counters; select a result to view the NAC, WACN, system, RFSS, site, signal level, received and advertised
 frequency, and any decoded channel plans, neighbors and secondary control channels. Neighbor advertisements are
@@ -268,7 +268,7 @@ Select **Listen** again or press **Back** to return to your previous channel. Th
 
 Open **Custom Tools > P25T Roam**. **Scan source** defaults to **NSW Preset**. **Manual range** scans from the first to the last
 frequency in 6.25 kHz steps. A narrower range helps the radio find a site sooner. **NSW Preset** scans the 137
-listed control frequencies below 430 MHz, from 413.1125 to 423.7000 MHz. Turn on **Receive only** to start.
+listed control frequencies below 430 MHz, from 413.1125 to 423.7000 MHz. **VIC Preset** scans 88 listed control frequencies from 165.3750 to 168.1875 MHz. Turn on **Receive only** to start.
 Before starting, choose an **RX group list** from the codeplug to hear only its group talkgroups. **All talkgroups**
 is the default. Stop Roam before changing lists. The selected list applies across site handoffs.
 The radio locks to the WACN and System ID of the first verified site. **Current site** shows the RFSS and Site ID together, and **Control channel**
@@ -298,8 +298,9 @@ frequencies. On each frequency the radio listens for each mode you turn on and l
 only receives while Signal Finder is in use.
 
 1. Choose a **Scan source**. **Manual range** sweeps from **Start frequency** to **End frequency** in the selected
-   **Step** (6.25, 12.5 or 25 kHz). A preset sweeps a published list instead: **NSW Preset** for the NSW public
-   safety P25 control channels, **UHF CB (AU)** for the 80 Australian UHF CB channels. Choosing a preset also sets
+   **Step** (6.25, 12.5 or 25 kHz). A preset sweeps a published list instead: **NSW Preset** and **VIC Preset**
+   for the NSW and Victorian public safety P25 control channels, **UHF CB (AU)** for the 80 Australian UHF CB
+   channels. Choosing a preset also sets
    the modes it is meant for.
 2. Turn each mode on or off. A mode this radio can't receive shows **Not on this radio**.
 3. Select **RX-only scan** to start. **Scanning frequency** and **Frequencies checked** show the progress.

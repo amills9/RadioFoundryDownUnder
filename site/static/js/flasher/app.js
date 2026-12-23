@@ -28,6 +28,7 @@ import { makePlan, KEEP, MERGE } from "./plan.js";
 import { radioPicture, holdKeys, keyList, hasNoScreen } from "./radiotop.js";
 import { validRef, refShort, defaultRef, firmwareName, betaLink } from "./version.js";
 import { verify, segments, forDevBuild } from "./manifest.js";
+import { loadDownUnderRelease } from "./downunder-release.js";
 import { stampedImage as stampState } from "./stamp.js";
 import { Dfu, DfuError, NormalModeError, WebUsbTransport, checkKey, usbSupported } from "./dfu.js";
 import { Link, LinkError, CableError, SerialStream, RFOUNDRY_USB, RFOUNDRY_NET, CABLES, probe, whyNoAnswer, noAnswerKey, serialSupported, serialApi, browserErrorKey, noDeviceChosen, knownRadioPort } from "./link.js";
@@ -123,6 +124,7 @@ const initialState = () => ({
 	task: null, step: 0, data: null, radio: null, board: null, selection: null, sim: null, fakeRadio: null,
 	look: null,		// the look card picked (radios.json looks id), null for the radio's own: the model stamped (stampedImage)
 	firmware: null,		// {manifest, image, source}
+	downUnderVersion: null, downUnderDownloading: false,
 	now: null,		// what runs on the radio: {kind: "rfoundry", probe} | {kind: "stock", version} | {kind: "unknown"}, with
 			// openfw: true when the user chose "Another open firmware" (explain.js nowFor), plus radioType and git
 			// once a probe recognized it (openfwRecognized): then the step backs it up (openfw.js)
@@ -1096,6 +1098,78 @@ async function buildRecord(p, r) {
 	}
 }
 
+function downUnderUpdate(out, status) {
+	const url = `${ROOT}data/downunder-releases.json`;
+	const data = S.data;
+	const board = S.board;
+	const probe = S.now.probe;
+	const current = () => S.now?.probe === probe && S.board === board && S.task === "update";
+	const draw = () => {
+		const list = data.downUnderReleases;
+		const entry = list?.releases.find((r) => r.version === (S.downUnderVersion || list.latest));
+		const busy = !!S.downUnderDownloading;
+		const picker = list?.releases.length ? h("label", {},
+			t("flash.update.release_version"), " ",
+			h("select", { disabled: busy, onchange: (e) => {
+				S.downUnderVersion = e.target.value;
+				S.firmware = null;
+				status.replaceChildren();
+				draw();
+				out.querySelector("select")?.focus();
+			} }, !entry ? h("option", { value: "", disabled: true, selected: true }, t("flash.update.release_choose")) : null,
+			...list.releases.map((r) => h("option", { value: r.version, selected: r === entry },
+				r.version === list.latest ? t("flash.update.release_latest", { version: r.version })
+					: r.prerelease ? t("flash.update.release_pre", { version: r.version }) : r.version)))) : null;
+		const go = async () => {
+			if (S.firmware) return next();
+			if (!entry || busy) return;
+			S.downUnderDownloading = true;
+			status.replaceChildren();
+			draw();
+			try {
+				const firmware = await loadDownUnderRelease(ROOT, entry, fb(), board);
+				if (current()) S.firmware = firmware;
+			} catch (e) {
+				if (current()) status.replaceChildren(notice(e.message ? errorText(e) : t("flash.update.release_unavailable"), "bad"));
+			} finally {
+				if (current()) {
+					S.downUnderDownloading = false;
+					draw();
+				}
+			}
+			if (current() && out.isConnected && S.firmware) next();
+		};
+		S.forward(button(busy ? [spinner(), t("flash.update.release_loading")] : t("flash.update.go"), go,
+			{ primary: true, disabled: busy || (!entry && !S.firmware) }));
+		out.replaceChildren(panel(t("flash.update.title"),
+			h("dl", { class: "kv-list" },
+				h("dt", {}, t("flash.update.radio")), h("dd", {}, S.radio.name),
+				h("dt", {}, t("flash.update.version")), h("dd", {}, firmwareName(probe.version))),
+			h("p", {}, t("flash.update.release_help")),
+			picker || h("p", { role: "status" }, t(list ? "flash.update.release_unavailable" : "flash.update.release_loading")),
+			S.firmware ? imageReady() : null,
+			h("label", { class: "toggle" },
+				h("input", { type: "checkbox", checked: !!S.updateBackup, disabled: busy, onchange: (e) => {
+					S.updateBackup = e.target.checked;
+					S.c7want = null;
+				} }),
+				h("span", {}, h("b", {}, t("flash.update.backup")), h("span", { class: "why" }, t("flash.update.backup_text"))), h("span")),
+			busy ? null : h("details", { class: "small" }, h("summary", {}, t("flash.build.self_title")),
+				filePicker(t("flash.build.own_image"), ".bin", (f) => loadOwnImage(f, draw))),
+			status));
+	};
+	draw();
+	if (!data.downUnderReleases) {
+		data.downUnderRequest ||= fetch(url, { signal: AbortSignal.timeout(10000) }).then(async (reply) => {
+			if (!reply.ok) throw new Error();
+			const list = await reply.json();
+			if (!Array.isArray(list.releases)) throw new Error();
+			data.downUnderReleases = list;
+		}).catch(() => { data.downUnderReleases = { releases: [] }; });
+		data.downUnderRequest.then(() => { if (current() && out.isConnected) draw(); });
+	}
+}
+
 function updateView() {
 	const out = h("div", { class: "flasher" });
 	const status = h("div");
@@ -1121,6 +1195,11 @@ function updateView() {
 					h("a", { href: "#", onclick: (e) => { e.preventDefault(); S.task = "install"; S.step = 0; render(); } }, t("flash.update.to_install"))),
 				status));
 			return;
+		}
+		if (!S.sim && !S.now.left && S.board.id === "dm32" &&
+		    S.data.site.repo === "https://github.com/penguinzephyr/RadioFoundryDownUnder") {
+			S.editBuild = false;
+			return downUnderUpdate(out, status);
 		}
 		const p = S.now.probe, cur = S.current;
 		// the radio's own build, unless the build step has the selection (edits kept when the user comes back)
@@ -1315,6 +1394,8 @@ function selectRadio(r, look = null) {
 	S.selection.useVariant("full");
 	S.langAdded = null;
 	S.firmware = null;
+	S.downUnderVersion = null;
+	S.downUnderDownloading = false;
 	S.buildOptions = {};
 	S.variant = null;	// the hardware variant is read from the radio again
 	S.stockRead = null;
