@@ -4027,7 +4027,7 @@ msgctxt "CUSTOM_PAGER_RX_LABEL"
 msgid "Pager RX"
 msgstr "Pager RX"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ROAM_TITLE"
 msgid "P25T Roam"
 msgstr "Roaming P25T"
@@ -4117,7 +4117,7 @@ msgctxt "DISC_FAILED"
 msgid "Failed"
 msgstr "Errore"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "Scansione"
@@ -6098,6 +6098,11 @@ msgid "Tracking stopped"
 msgstr "Tracciamento fermato"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_HUNT"
+msgid "Finding system"
+msgstr "Ricerca sistema"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_REPEAT"
 msgid "RPT"
 msgstr "PON"
@@ -6123,6 +6128,11 @@ msgid "NO TX"
 msgstr "NO TX"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_ROAM"
+msgid "Roam"
+msgstr "Roam"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"
 msgid "DUAL"
 msgstr "DUAL"
@@ -6136,11 +6146,6 @@ msgstr "SCAN"
 msgctxt "TOP_CHIP_ROAM"
 msgid "ROAM"
 msgstr "ROAM"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_STATE_P25T_HUNT"
-msgid "Finding system"
-msgstr "Ricerca sistema"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_WAIT"
@@ -6586,11 +6591,6 @@ msgstr "Bloc"
 msgctxt "HOME_CHIP_ROAM_WEAK"
 msgid "Roam?"
 msgstr "Roam?"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_CHIP_ROAM"
-msgid "Roam"
-msgstr "Roam"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_DMON"

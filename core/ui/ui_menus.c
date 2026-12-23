@@ -7535,7 +7535,7 @@ static const ui_scr_def_t p25_roam_history_screen = {
 };
 static const ui_scr_def_t p25_roam_screen = {
 	.name = "p25-roam", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP, .prefix = TRN(ROAM_TITLE, "P25T Roam"),
-	.count = p25_roam_count, .item = p25_roam_item, .select = p25_roam_select, .key = disc_key, .enter = disc_enter, .leave = disc_leave,
+	.count = p25_roam_count, .item = p25_roam_item, .select = p25_roam_select, .key = disc_key, .enter = disc_enter,
 };
 static const ui_scr_def_t disc_screen = {
 	.name = "p25-discovery", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP, .prefix = TRN(DISC_TITLE, "P25 Site Finder"),

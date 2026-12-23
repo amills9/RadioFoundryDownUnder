@@ -15379,6 +15379,9 @@ static void test_discovery(void)
 	site.grant_tg = 0;
 	p25_engine_tx_stop(&far_eng);
 	run(1500);
+#if CONFIG_P25_HOME_LAYOUTS
+	CHECK(sm.view.p25_last.src == 1001 && sm.view.p25_last.dst == 201 && sm.view.p25_last.ended_ms);
+#endif
 	req(RREQ_P25_HOLD, 0);
 	CHECK(sm.view.p25_hold_tg == 201);
 

@@ -7492,7 +7492,11 @@ static bool air_poll(radio_sm_t *sm, uint32_t now_ms)
 	}
 #endif
 #if CONFIG_P25_HOME_LAYOUTS
-	if (v->ch.kind == CODEPLUG_KIND_P25_TRUNK) {
+	if (v->ch.kind == CODEPLUG_KIND_P25_TRUNK
+#if CONFIG_P25_DISCOVERY
+	    || v->p25_roaming
+#endif
+	   ) {
 		if (v->p25.flags & RADIO_P25_PLAYED) {
 			v->p25_last.src = v->p25.src;
 			v->p25_last.dst = v->p25.dst;

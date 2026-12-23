@@ -29,6 +29,10 @@ next follower when it reacquires the same site. Roam keeps learned entries while
 the list after it confirms a different RFSS or Site ID. Starting a new session clears both lists. An optional codeplug RX group list
 restricts grant following to its group contacts with valid 16-bit P25 talkgroup IDs.
 
+Roam remains active when the operator leaves its menu. Home uses the existing P25T display with the
+Roam indicator. Site identity, control frequency, and control signaling rate are shown only while the
+follower has acquired a site. The original channel remains selected and returns to Home when Roam stops.
+
 Talkgroup Hold adds a session-only receive filter while following all talkgroups. The context key toggles the
 current or most recently played group. The follower accepts only grants for that group while held and skips
 encrypted calls. Releasing the hold restores the configured all-talkgroup selection. The filter affects only

@@ -1270,6 +1270,17 @@ bool ui_home_key(const input_event_t *ev)
 		return true;
 	}
 #endif
+#if CONFIG_P25_DISCOVERY
+	if (view->p25_roaming) {
+		if (ev->gesture == GESTURE_PRESS && ev->action == ACT_SELECT)
+			ui_push(SCR_HUB, 0);
+		else if (ev->gesture == GESTURE_PRESS && ev->action == ACT_CONTEXT)
+			ui_p25_hold_toggle();
+		else if (ev->gesture == GESTURE_PRESS && ev->action == ACT_QUICK)
+			ui_push(SCR_QUICK, 0);
+		return true;
+	}
+#endif
 #if CONFIG_DUAL_WATCH
 	if (ui_dual_home_key(ev))
 		return true;

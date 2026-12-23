@@ -277,10 +277,11 @@ advertised channel number while the band plan is unknown. A signal dropout keeps
 different site. Friendly site labels require a custom-prepared codeplug until the official Codeplug Editor
 adds support for the site label field. Roam shows the label alongside the RFSS and Site ID when the configured
 network and site IDs match. **Site history** shows the last six site visits, newest
-first. The list records sites the radio acquired for listening. Turn Receive only off or leave the tool to restore
-the previous channel. Starting Roam again clears both lists.
+first. The list records sites the radio acquired for listening. Return to Home to see the active P25T layout with a
+**Roam** indicator. The display shows scanning or reacquisition until a site is available. Open **P25T Roam**
+again and turn **Receive only** off to restore the previous channel. Starting Roam again clears both lists.
 
-With **All talkgroups** selected, press **#** in P25T Roam to hold the current or last-heard talkgroup.
+With **All talkgroups** selected, press **#** on Home or in P25T Roam to hold the current or last-heard talkgroup.
 The **HOLD** row shows its name or numeric ID. Press **#** again or select the row to release the hold.
 The hold follows you across site changes and clears when you stop Roam.
 
@@ -290,6 +291,8 @@ scan for the same system. The radio follows supported unencrypted voice calls pa
 registration. A call grant can be missed during a neighbor check.
 
 ![P25T Roam showing the current RFSS and Site ID](../ux/screens/240x320i10x5/p25_roam.png)
+
+![Call Focus Home display while P25T Roam follows a site](../ux/screens/240x320i10x5/p25_roam_home.png)
 
 ## Waterfall
 

@@ -153,7 +153,8 @@ back to the scan. It retains the neighbor list until it confirms a different sit
    turning on **Receive only**.
 2. Check **Current site** and **Control channel** to see where the receiver is listening. **Neighbors**
    shows learned sites, and **Site history** retains the last six site visits. Starting a new session clears both lists.
-3. Turn off **Receive only**, or leave Roam, to restore your previous channel.
+3. Return to Home to see the selected P25T layout with live Roam status. Reopen P25T Roam and turn off
+   **Receive only** to restore your previous channel.
 
 Roam is passive and sends no registration or affiliation. See the [Roam operating guide](docs/user/10-messages-and-signaling.md#p25t-roam).
 

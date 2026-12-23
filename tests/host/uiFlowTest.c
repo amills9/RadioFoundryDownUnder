@@ -2936,6 +2936,44 @@ static int check_p25_roam_screen(void)
 		printf("FAIL P25T Roam hold after site change: %s\n", err);
 		return 1;
 	}
+	for (unsigned layout = 0; layout < 3; layout++) {
+		static const char *const choose[] = {
+			"", "ok 7 2 up up expect:shows=Classic ok back back back",
+			"ok 7 2 up up expect:shows=Classic ok ok back back back",
+		};
+		sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+		const bool fm = layout != 1;
+		if (!sim_run(fm ? "p25 dlmode:fm" : "p25 dlmode:dmr", err, sizeof err) ||
+		    !sim_run(choose[layout], err, sizeof err)) {
+			printf("FAIL P25T Roam Home setup %u: %s\n", layout, err);
+			return 1;
+		}
+		const channel_t original = sim_view()->ch;
+		if (!sim_run("ok 8 8 ok back back back expect:screen=home expect:shows=Roam expect:shows=Scanning "
+			     "p25t:2 p25site:ABC,253,247,ABCDE,123 p25rate:40 "
+			     "expect:shows=Cabbage_Tree_Mtn expect:shows=413.1125", err, sizeof err) ||
+		    !sim_run(layout == 0 ? "expect:shows=253-247" : "expect:shows=40_TSBK/s expect:shows=RFSS expect:shows=247",
+			     err, sizeof err) ||
+		    !sim_run("p25t:3 p25site:ABC,253,247,ABCDE,123 p25rx:9991234,201 expect:shows=Main_Ops "
+			     "ctx expect:shows=HOLD p25rxend p25t:2 p25site:ABD,253,248,ABCDE,123,419550000 "
+			     "expect:shows=HOLD expect:shows=419.55 expect:hides=413.1125 "
+			     "p25t:1 expect:shows=Finding_system expect:hides=419.55 "
+			     "p25roamlost expect:shows=Scanning expect:shows=HOLD "
+			     "expect:hides=419.55 expect:hides=40_TSBK/s expect:hides=Cabbage_Tree_Mtn",
+			     err, sizeof err) ||
+		    !sim_run(layout == 0 ? "expect:hides=253-248" : "expect:hides=248 expect:shows=Last_heard",
+			     err, sizeof err) ||
+		    !sim_run("p25t:2 p25site:ABC,253,247,ABCDE,123 expect:shows=Cabbage_Tree_Mtn expect:shows=HOLD "
+			     "ctx expect:hides=HOLD", err, sizeof err) ||
+		    !sim_run("ok 8 8 expect:screen=p25-roam ok back back back expect:screen=home "
+			     "expect:hides=Roam expect:hides=HOLD", err, sizeof err) ||
+		    sim_view()->p25_roaming || sim_view()->ch.mode != original.mode ||
+		    sim_view()->ch.kind != original.kind || sim_view()->ch.rx_hz != original.rx_hz ||
+		    sim_view()->ch.tx_hz != original.tx_hz) {
+			printf("FAIL P25T Roam Home layout %u: %s\n", layout, err);
+			return 1;
+		}
+	}
 	return 0;
 }
 #endif
