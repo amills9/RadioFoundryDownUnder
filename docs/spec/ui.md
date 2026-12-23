@@ -820,6 +820,10 @@ HIL: `tests/hil/test_ui.py` (`tests/hil/README.md`) replays the main sequences o
 Build with `CONFIG_SYSTEM_STATS=y`. In the hub, open **8 Custom Tools → 6 System Stats**
 (`system-stats`). The read-only list refreshes once a second while open.
 
+Platforms enabling this service provide the idle-task handle, task creation/deletion and heap accounting
+hooks, and call `system_stats_tick()` from the RTOS tick hook. The service needs the application and UI;
+a secondary receiver without those services leaves the feature disabled.
+
 | Reading | Measurement |
 |---|---|
 | CPU load | Percentage of ticks that interrupted a task other than idle during the last full second. Interrupt work can be attributed to the interrupted task. |

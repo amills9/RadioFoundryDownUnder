@@ -3176,86 +3176,93 @@ static void __attribute__((noinline)) draw_p25_home(const radio_view_t *v, const
 }
 #endif
 
+#if CONFIG_POCSAG || CONFIG_ACARS
+// Keep the small inbox's preview buffers out of the large inbox and ordinary Home call chains.
+static void __attribute__((noinline)) inbox_home_small(const radio_view_t *v, const ui_state_t *s)
+{
+	const ui_layout_t *L = &ui_layout;
+	const font_t *f = L->small;
+	int w = gfx_width();
+	char buf[48], fit[48], baud[16];
+	sbuf_t b;
+	gfx_clear(ui_col.bg);
+	int y = ui_draw_top(v, s, NULL, NULL);
+	sb_init(&b, buf, sizeof buf);
+	sb_freq(&b, s->inbox_hz);
+	sb_init(&b, baud, sizeof baud);
+	sb_str(&b, s->inbox_acars ? "ACARS " : "POCSAG ");
+	sb_u32(&b, s->inbox_baud, 1);
+	int bw = gfx_text_width(f, baud);
+	gfx_text_fit(f, buf, w - bw - 2, fit, sizeof fit);
+	gfx_text(f, 0, y, fit, ui_col.fg);
+	gfx_text(f, w - bw, y, baud, ui_col.dim);
+	y += f->h + 2;
+	gfx_hline(0, y++, w, ui_col.line);
+	bool tall = gfx_height() >= 128;
+	int action_h = f->h + 4;
+	int message_h = tall ? 2 * f->h + 5 : action_h;
+	int end = s->hints || s->toast ? L->hint_y : gfx_height();
+	unsigned count = s->inbox_count + 3;
+	unsigned focus = s->inbox_focus < count ? s->inbox_focus : count - 1;
+	unsigned top = focus;
+	int used = focus == 0 || focus > s->inbox_count ? action_h : message_h;
+	while (top > 0) {
+		int prev_h = top == 1 || top - 1 > s->inbox_count ? action_h : message_h;
+		if (used + prev_h > end - y) break;
+		used += prev_h;
+		--top;
+	}
+	for (unsigned row = top; row < count; ++row) {
+		int rh = row == 0 || row > s->inbox_count ? action_h : message_h;
+		if (y + rh > end) break;
+		bool selected = row == focus;
+		color_t fg = selected ? ui_col.focus_fg : ui_col.fg;
+		color_t sub = selected ? fg : ui_col.dim;
+		if (selected) gfx_fill(0, y, w, rh, ui_col.focus);
+		sb_init(&b, buf, sizeof buf);
+		if (row == 0) {
+			sb_str(&b, TR(PAGER_HOME_MENU, "Menu"));
+			sb_str(&b, "   ");
+			sb_u32(&b, s->inbox_unread, 1);
+			sb_str(&b, TR(HUB_VALUE_NEW, " new"));
+		} else if (row == count - 1) {
+			sb_str(&b, TR(PAGER_DELETE_ALL, "Delete all"));
+			if (!selected && !s->inbox_count) fg = ui_col.dim;
+		} else if (row == count - 2) {
+			sb_str(&b, TR(PAGER_ACK_ALL, "Acknowledge all"));
+		} else {
+			inbox_preview_t m;
+			if (!inbox_preview(row - 1, s->inbox_acars, &m)) continue;
+			sb_str(&b, m.unread ? "* " : "  ");
+			sb_str(&b, m.name);
+			if (m.ric_only) {
+				sb_chr(&b, ' ');
+				sb_str(&b, m.tag);
+			}
+			if (!tall) { sb_str(&b, ": "); sb_str(&b, m.text); }
+			if (tall) {
+				gfx_text_fit(f, m.text, w - 4, fit, sizeof fit);
+				gfx_text(f, 2, y + f->h + 1, fit, sub);
+			}
+		}
+		gfx_text_fit(f, buf, w - 4, fit, sizeof fit);
+		gfx_text(f, 2, y + 1, fit, fg);
+		if (!selected) gfx_hline(0, y + rh - 1, w, ui_col.line);
+		y += rh;
+	}
+	ui_draw_banner(s);
+	ui_draw_bottom(s, TR(PAGER_HOME_HINT, "Up/Dn select  OK open"));
+}
+#endif
+
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 {
 #if CONFIG_POCSAG || CONFIG_ACARS
 	if (s->inbox_active) {
-		if (gfx_width() >= 220 && gfx_height() >= 200) {
+		if (gfx_width() >= 220 && gfx_height() >= 200)
 			inbox_home_large(v, s);
-			return;
-		}
-		const ui_layout_t *L = &ui_layout;
-		const font_t *f = L->small;
-		int w = gfx_width();
-		char buf[48], fit[48], baud[16];
-		sbuf_t b;
-		gfx_clear(ui_col.bg);
-		int y = ui_draw_top(v, s, NULL, NULL);
-		sb_init(&b, buf, sizeof buf);
-		sb_freq(&b, s->inbox_hz);
-		sb_init(&b, baud, sizeof baud);
-		sb_str(&b, s->inbox_acars ? "ACARS " : "POCSAG ");
-		sb_u32(&b, s->inbox_baud, 1);
-		int bw = gfx_text_width(f, baud);
-		gfx_text_fit(f, buf, w - bw - 2, fit, sizeof fit);
-		gfx_text(f, 0, y, fit, ui_col.fg);
-		gfx_text(f, w - bw, y, baud, ui_col.dim);
-		y += f->h + 2;
-		gfx_hline(0, y++, w, ui_col.line);
-		bool tall = gfx_height() >= 128;
-		int action_h = f->h + 4;
-		int message_h = tall ? 2 * f->h + 5 : action_h;
-		int end = s->hints || s->toast ? L->hint_y : gfx_height();
-		unsigned count = s->inbox_count + 3;
-		unsigned focus = s->inbox_focus < count ? s->inbox_focus : count - 1;
-		unsigned top = focus;
-		int used = focus == 0 || focus > s->inbox_count ? action_h : message_h;
-		while (top > 0) {
-			int prev_h = top == 1 || top - 1 > s->inbox_count ? action_h : message_h;
-			if (used + prev_h > end - y) break;
-			used += prev_h;
-			--top;
-		}
-		for (unsigned row = top; row < count; ++row) {
-			int rh = row == 0 || row > s->inbox_count ? action_h : message_h;
-			if (y + rh > end) break;
-			bool selected = row == focus;
-			color_t fg = selected ? ui_col.focus_fg : ui_col.fg;
-			color_t sub = selected ? fg : ui_col.dim;
-			if (selected) gfx_fill(0, y, w, rh, ui_col.focus);
-			sb_init(&b, buf, sizeof buf);
-			if (row == 0) {
-				sb_str(&b, TR(PAGER_HOME_MENU, "Menu"));
-				sb_str(&b, "   ");
-				sb_u32(&b, s->inbox_unread, 1);
-				sb_str(&b, TR(HUB_VALUE_NEW, " new"));
-			} else if (row == count - 1) {
-				sb_str(&b, TR(PAGER_DELETE_ALL, "Delete all"));
-				if (!selected && !s->inbox_count) fg = ui_col.dim;
-			} else if (row == count - 2) {
-				sb_str(&b, TR(PAGER_ACK_ALL, "Acknowledge all"));
-			} else {
-				inbox_preview_t m;
-				if (!inbox_preview(row - 1, s->inbox_acars, &m)) continue;
-				sb_str(&b, m.unread ? "* " : "  ");
-				sb_str(&b, m.name);
-				if (m.ric_only) {
-					sb_chr(&b, ' ');
-					sb_str(&b, m.tag);
-				}
-				if (!tall) { sb_str(&b, ": "); sb_str(&b, m.text); }
-				if (tall) {
-					gfx_text_fit(f, m.text, w - 4, fit, sizeof fit);
-					gfx_text(f, 2, y + f->h + 1, fit, sub);
-				}
-			}
-			gfx_text_fit(f, buf, w - 4, fit, sizeof fit);
-			gfx_text(f, 2, y + 1, fit, fg);
-			if (!selected) gfx_hline(0, y + rh - 1, w, ui_col.line);
-			y += rh;
-		}
-		ui_draw_banner(s);
-		ui_draw_bottom(s, TR(PAGER_HOME_HINT, "Up/Dn select  OK open"));
+		else
+			inbox_home_small(v, s);
 		return;
 	}
 #endif

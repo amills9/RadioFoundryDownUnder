@@ -14,7 +14,8 @@ CONFIG_APRS_IGATE ?= n
 CONFIG_SNMP ?= n
 CONFIG_NET_RIGCTL ?= n
 CONFIG_HOTSPOT_SPLIT ?= n
-MAXIMAL_VARS := LTO=1
+# The network-heavy image cannot also hold satellite tracking. Defaults still check the tracker.
+MAXIMAL_VARS := LTO=1 LTO_3P=1 CONFIG_SATELLITE_TLE=n
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default, so
 # that the maximal build keeps satellite tracking and still fits the app region, and Italian, off by default too, for

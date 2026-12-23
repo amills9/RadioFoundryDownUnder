@@ -19,6 +19,9 @@ endif
 # image
 CONFIG_MD9600_TX ?= y
 CONFIG_MD9600_DMR_TX ?= y
+# Include the kernel and peripheral library in link-time optimization to keep every revision in the app region.
+# Assembly entry points retain their existing portDONT_DISCARD annotations, as on the other STM32F4 builds.
+LTO_3P ?= 1
 # No DMR, no DMR transmit: its per-burst keying uses the DMR key-up rule (core/radio/pa_keyup.c)
 ifeq ($(CONFIG_DMR),n)
 override CONFIG_MD9600_DMR_TX := n
