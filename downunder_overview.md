@@ -257,7 +257,8 @@ Stable version tags on `downunder` trigger two DM-32UV builds and a 5 W Retevis 
 The Web Flasher's **Target firmware version** picker offers stable releases of the regular image and defaults
 to the latest stable release. To install the YSF image, download
 `rfoundry_dm32_ysf.bin` from GitHub Releases and select the local firmware file in the flasher.
-All three images are listed in the release's `SHA256SUMS`.
+Each new release image ships with a same-name `.json` manifest. Keep the two files together and run
+`rfoundry flash <image>.bin` to flash from the CLI. The release's `SHA256SUMS` covers the images and manifests.
 Development tags publish prereleases. The fork distributes firmware through GitHub Releases.
 Open the [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) and choose **Update**
 to update a radio already running RadioFoundry. Connect the radio, then use **Target firmware version** to keep the
