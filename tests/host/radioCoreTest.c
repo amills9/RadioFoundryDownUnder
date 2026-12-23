@@ -8708,10 +8708,13 @@ static void test_air_bench(void)
 	radio_sm_request(&sm, &r, now);
 	CHECK(!sm.bench_keyed && !hw.keyed);
 	sm.set.tx_inhibit = false;
-	sm.view.ch.tx_hz = POCSAG_TX_DENIED_HZ;
+	const uint32_t blocked[] = {148587500u, 148987500u};
 	int tx_calls = hw.tx_calls;
-	radio_sm_request(&sm, &r, now);
-	CHECK(!sm.bench_keyed && !hw.keyed && hw.tx_calls == tx_calls);
+	for (unsigned i = 0; i < sizeof blocked / sizeof blocked[0]; ++i) {
+		sm.view.ch.tx_hz = blocked[i];
+		radio_sm_request(&sm, &r, now);
+		CHECK(!sm.bench_keyed && !hw.keyed && hw.tx_calls == tx_calls);
+	}
 	fake_air0.close();
 	// Leave: the channel again, DMR takes the modem back
 	r = (radio_req_t){ .type = RREQ_AIR_BENCH, .arg = 0, .arg2 = 0 };
@@ -8738,8 +8741,12 @@ static void test_pager_tx(void)
 	pocsag_tx_page_t page;
 	CHECK(pocsag_tx_encode(&page, 1234567, "TEST"));
 	int tx_calls = hw.tx_calls;
-	radio_sm_pager_tx(&sm, (pager_tx_settings_t){ .hz = POCSAG_TX_DENIED_HZ, .baud = 1200 }, &page, now);
-	CHECK(sm.view.pager_tx == PAGER_TX_DENIED_FREQ && !sm.air_bench && !hw.keyed && hw.tx_calls == tx_calls);
+	const uint32_t blocked[] = {148587500u, 148987500u};
+	for (unsigned i = 0; i < sizeof blocked / sizeof blocked[0]; ++i) {
+		radio_sm_pager_tx(&sm, (pager_tx_settings_t){ .hz = blocked[i], .baud = 1200 }, &page, now);
+		CHECK(sm.view.pager_tx == PAGER_TX_DENIED_FREQ && !sm.air_bench && !hw.keyed &&
+		      hw.tx_calls == tx_calls && sm.view.ch.tx_hz == hz);
+	}
 	radio_sm_pager_tx(&sm, (pager_tx_settings_t){ .hz = 1, .baud = 1200 }, &page, now);
 	CHECK(sm.view.pager_tx == PAGER_TX_FAILED && !hw.keyed);
 	radio_sm_pager_tx(&sm, (pager_tx_settings_t){ .hz = settings.hz, .baud = 513 }, &page, now);

@@ -471,7 +471,10 @@ typedef struct {
 #define RADIO_DETOUR_WHY_BACKSTOP	2	// the radio core's own deadline: the debug link didn't end it in time
 #endif
 
-#define POCSAG_TX_DENIED_HZ 148587500u
+static inline bool pocsag_tx_frequency_denied(uint32_t hz)
+{
+	return hz == 148587500u || hz == 148987500u;
+}
 
 #if CONFIG_PAGER_TX
 #include "pocsag/pocsag.h"
