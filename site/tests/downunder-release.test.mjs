@@ -7,17 +7,17 @@ import { sha256 } from "../static/js/flasher/bytes.js";
 import { loadDownUnderRelease } from "../static/js/flasher/downunder-release.js";
 
 const board = {
-	id: "dm32", name: "DM-32UV", app_base: 0x1000, flash_end: 0x2000,
+	id: "test", name: "Test radio", app_base: 0x1000, flash_end: 0x2000,
 	protected: [], codec: { id: "test", windows: [] },
 };
-const fb = { manifest_format: "rfoundry-release/1", boards: { dm32: board }, magic: "stock" };
+const fb = { manifest_format: "rfoundry-release/1", boards: { test: board }, magic: "stock" };
 
-test("loads the selected DM-32UV image and refuses a bad checksum or a different model", async (t) => {
+test("loads the selected image and refuses a bad checksum or a different model", async (t) => {
 	const image = Uint8Array.of(1, 2, 3, 4);
-	const entry = { version: "v0.5.10", prerelease: false, sha256: await sha256(image) };
+	const entry = { version: "v0.5.10", prerelease: false, sha256: await sha256(image), board: board.id };
 	const fetch = t.mock.method(globalThis, "fetch", async () => new Response(image));
 	const firmware = await loadDownUnderRelease("../", entry, fb, board);
-	assert.equal(fetch.mock.calls[0].arguments[0], "../downunder-firmware/v0.5.10/rfoundry_dm32.bin");
+	assert.equal(fetch.mock.calls[0].arguments[0], "../downunder-firmware/v0.5.10/rfoundry_test.bin");
 	assert.equal(firmware.manifest.version, "v0.5.10");
 	assert.deepEqual(firmware.image, image);
 	await assert.rejects(loadDownUnderRelease("../", { ...entry, sha256: "0".repeat(64) }, fb, board), /SHA-256/);

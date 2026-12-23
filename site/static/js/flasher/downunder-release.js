@@ -4,9 +4,10 @@
 import { forDevBuild, verify } from "./manifest.js";
 
 export async function loadDownUnderRelease(root, entry, fb, board) {
-	if (board.id !== "dm32" || !/^v[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-dev\.?[0-9]+)?$/.test(entry.version) ||
+	if (entry.board !== board.id || !/^[a-z0-9_]+$/.test(board.id) ||
+	    !/^v[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-dev\.?[0-9]+)?$/.test(entry.version) ||
 	    !/^[a-f0-9]{64}$/.test(entry.sha256)) throw new Error();
-	const reply = await fetch(`${root}downunder-firmware/${entry.version}/rfoundry_dm32.bin`,
+	const reply = await fetch(`${root}downunder-firmware/${entry.version}/rfoundry_${board.id}.bin`,
 		{ signal: AbortSignal.timeout(30000) });
 	if (!reply.ok) throw new Error();
 	const image = new Uint8Array(await reply.arrayBuffer());

@@ -8,7 +8,7 @@
 #include <string.h>
 
 // It sits in memory the caller places, with the engine; the tightest radio lends both from its vocoder
-_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 96 : 0), "the trunking follower grew past its budget");
+_Static_assert(sizeof(p25_follow_t) <= 576 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 96 : 0), "the trunking follower grew past its budget");
 
 #define IDEN_VALID	0x01
 #define IDEN_PROG	0x02	// programmed: never replaced off air
@@ -275,12 +275,51 @@ static void hunt_try(p25_follow_t *f, uint32_t now)
 
 static void acc_lost(p25_follow_t *f);
 
+static void regroup_drop(p25_follow_t *f, p25_follow_regroup_t *r)
+{
+	uint16_t sg = r->supergroup;
+
+	memset(r, 0, sizeof *r);
+	if (sg && f->hold_tg == sg) {
+		for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++)
+			if (f->regroups[i].supergroup == sg)
+				return;
+		f->hold_tg = 0;
+	}
+}
+
 static void regroup_clear(p25_follow_t *f)
 {
-	if (f->hold_tg == f->supergroup)
-		f->hold_tg = 0;
-	f->supergroup = 0;
-	f->regroup_opts = 0;
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++)
+		regroup_drop(f, &f->regroups[i]);
+}
+
+static bool selected_group(const p25_follow_t *f, uint16_t tg)
+{
+	if (!tg)
+		return false;
+	if (f->manual_tg)
+		return tg == f->manual_tg;
+	if (tg == f->cfg->talk_group)
+		return true;
+	for (uint8_t i = 0; i < f->cfg->ngroups; i++)
+		if (tg == f->cfg->groups[i])
+			return true;
+	return false;
+}
+
+static bool regroup_related(const p25_follow_t *f, uint16_t a, uint16_t b)
+{
+	if (a == b)
+		return true;
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++) {
+		const p25_follow_regroup_t *r = &f->regroups[i];
+
+		if (r->supergroup && ((r->member == a && r->supergroup == b) ||
+		    (r->member == b && r->supergroup == a)))
+			return true;
+	}
+	return false;
 }
 
 static void hunt_start(p25_follow_t *f, uint32_t now)
@@ -338,15 +377,13 @@ static bool group_wanted(const p25_follow_t *f, uint16_t tg, uint32_t now)
 	if (!tg)
 		return false;
 	if (f->manual_tg)
-		return tg == f->manual_tg;
+		return regroup_related(f, tg, f->manual_tg);
 	if (f->hold_tg && c->hold_ms && !elapsed(now, f->t_hold, c->hold_ms))
-		return tg == f->hold_tg || (f->supergroup &&
-			((tg == f->supergroup && f->hold_tg == c->talk_group) ||
-			 (tg == c->talk_group && f->hold_tg == f->supergroup)));
-	if ((c->flags & P25_FOLLOW_ALL_GROUPS) || tg == c->talk_group || tg == f->supergroup)
+		return regroup_related(f, tg, f->hold_tg);
+	if ((c->flags & P25_FOLLOW_ALL_GROUPS) || selected_group(f, tg))
 		return true;
-	for (uint8_t i = 0; i < c->ngroups; i++)
-		if (c->groups[i] == tg)
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++)
+		if (f->regroups[i].supergroup == tg && selected_group(f, f->regroups[i].member))
 			return true;
 	return false;
 }
@@ -773,60 +810,78 @@ static bool acc_grant(p25_follow_t *f, uint8_t op, const p25_grant_t *g, uint32_
 	return true;
 }
 
-// AABH sections 2-5. Track only the selected WGID. Never feed a regroup grant
+// AABH sections 2-5. Track selected members, including the RX group list. Never feed a regroup grant
 // to the access state machine, even if its source happens to be our unit ID.
 static uint16_t group_word(const uint8_t *p)
 {
 	return (uint16_t)(p[0] << 8 | p[1]);
 }
 
+static void regroup_store(p25_follow_t *f, uint16_t member, uint16_t sg, uint8_t opts, uint32_t now)
+{
+	p25_follow_regroup_t *slot = NULL, *oldest = &f->regroups[0];
+
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++) {
+		p25_follow_regroup_t *r = &f->regroups[i];
+
+		if (r->member == member) {
+			slot = r;
+			break;
+		}
+		if (!r->supergroup && !slot)
+			slot = r;
+		if ((uint32_t)(now - r->refreshed) > (uint32_t)(now - oldest->refreshed))
+			oldest = r;
+	}
+	if (!slot)
+		slot = oldest;
+	if (slot->supergroup != sg)
+		regroup_drop(f, slot);
+	*slot = (p25_follow_regroup_t) { .member = member, .supergroup = sg, .opts = opts, .refreshed = now };
+}
+
 static void regroup(p25_follow_t *f, const uint8_t *b, const p25_tsbk_t *m, uint32_t now)
 {
-	uint16_t member = f->cfg->talk_group;
 	uint16_t sg;
-	uint8_t opts = 0;
 
-	if (!member || m->prot || f->view.unverified)
+	if (m->prot || f->view.unverified)
 		return;
 	if (m->mfid == 0xA4 && m->opcode == 0x30) {
-		opts = b[2];
+		uint8_t opts = b[2];
+		uint16_t member = group_word(b + 8);
+
 		sg = group_word(b + 3);
 		if (!sg || !(opts & 31))
 			return;
-		bool same = sg == f->supergroup && f->regroup_opts;
-		bool seq = (opts & 31) == (f->regroup_opts & 31);
+		for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++) {
+			p25_follow_regroup_t *r = &f->regroups[i];
+			bool seq = (opts & 31) == (r->opts & 31);
 
-		if (!(opts & 0x20)) {
-			if (same && seq)
-				regroup_clear(f);
-			return;
+			if (sg == r->supergroup && r->opts &&
+			    ((!(opts & 0x20) && seq) || ((opts & 0x20) && !seq)))
+				regroup_drop(f, r);
 		}
-		if (!(opts & 0x40) || group_word(b + 8) != member) {
-			if (same && !seq)
-				regroup_clear(f);
-			return;
-		}
+		if ((opts & 0x60) == 0x60 && selected_group(f, member))
+			regroup_store(f, member, sg, opts, now);
 	} else if (m->mfid == 0x90 && m->opcode <= 1) {
 		sg = group_word(b + 2);
 		if (!sg)
 			return;
-		bool match = false;
-
 		for (unsigned i = 4; i <= 8; i += 2) {
 			uint16_t id = group_word(b + i);
 
-			if (id == member || (m->opcode == 1 && id == sg))
-				match = true;
-		}
-		if (!match)
-			return;
-		if (m->opcode == 1) {
-			if (sg == f->supergroup && !f->regroup_opts)
-				regroup_clear(f);
-			return;
+			if (!m->opcode && selected_group(f, id))
+				regroup_store(f, id, sg, 0, now);
+			if (m->opcode == 1)
+				for (unsigned j = 0; j < P25_FOLLOW_REGROUPS; j++) {
+					p25_follow_regroup_t *r = &f->regroups[j];
+
+					if (r->supergroup == sg && !r->opts && (r->member == id || id == sg))
+						regroup_drop(f, r);
+				}
 		}
 	} else {
-		if (m->mfid != 0x90 || !f->supergroup || f->regroup_opts ||
+		if (m->mfid != 0x90 ||
 		    (m->opcode != 2 && m->opcode != 3))
 			return;
 		// The two implicit grants share the standard group grant layouts.
@@ -842,17 +897,10 @@ static void regroup(p25_follow_t *f, const uint8_t *b, const p25_tsbk_t *m, uint
 		count(&f->view.grants);
 		if (f->view.req == P25_REQ_WAIT || f->view.req == P25_REQ_QUEUED)
 			return;
-		if (g->tg == f->supergroup)
-			consider(f, msg.opcode, false, g->ch, g->tg, 0, g->src, g->has_svc, g->svc, now);
-		else if (g->ch2 && g->tg2 == f->supergroup)
+		if (!consider(f, msg.opcode, false, g->ch, g->tg, 0, g->src, g->has_svc, g->svc, now) && g->ch2)
 			consider(f, msg.opcode, false, g->ch2, g->tg2, 0, 0, false, 0, now);
 		return;
 	}
-	if (sg != f->supergroup)
-		regroup_clear(f);
-	f->supergroup = sg;
-	f->regroup_opts = opts;
-	f->t_regroup = now;
 }
 
 // ── Blocks ──
@@ -915,8 +963,9 @@ static void on_block(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 	}
 	f->t_good = now;
 	f->acc.heard = true;
-	if (f->supergroup && elapsed(now, f->t_regroup, P25_FOLLOW_REGROUP_MS))
-		regroup_clear(f);
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++)
+		if (f->regroups[i].supergroup && elapsed(now, f->regroups[i].refreshed, P25_FOLLOW_REGROUP_MS))
+			regroup_drop(f, &f->regroups[i]);
 	if (m.kind == P25_TSBK_MFR)
 		regroup(f, blk, &m, now);
 	if (!known)
@@ -982,9 +1031,14 @@ static void on_block(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 
 		count(&f->view.grants);
 		// An ordinary member grant ends a two-way patch, but not simulselect.
-		if (f->supergroup && !(f->regroup_opts & 0x80) && !g->unit && !f->view.unverified &&
-		    (g->tg == c->talk_group || (g->ch2 && g->tg2 == c->talk_group)))
-			regroup_clear(f);
+		if (!g->unit && !f->view.unverified)
+			for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++) {
+				p25_follow_regroup_t *r = &f->regroups[i];
+
+				if (r->supergroup && !(r->opts & 0x80) &&
+				    (g->tg == r->member || (g->ch2 && g->tg2 == r->member)))
+					regroup_drop(f, r);
+			}
 		// While we ask for a channel, nothing else is followed
 		if (acc_grant(f, m.opcode, g, now) || f->view.req == P25_REQ_WAIT || f->view.req == P25_REQ_QUEUED)
 			break;
@@ -1077,8 +1131,12 @@ void p25_follow_retuned(p25_follow_t *f, uint32_t now)
 	f->t_state = now;
 	if (f->view.state == P25_FOLLOW_VOICE)
 		f->t_call = f->t_good = now;
-	else if (f->view.state == P25_FOLLOW_CONTROL)
-		f->t_regroup = f->t_good = now;
+	else if (f->view.state == P25_FOLLOW_CONTROL) {
+		f->t_good = now;
+		for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++)
+			if (f->regroups[i].supergroup)
+				f->regroups[i].refreshed = now;
+	}
 	view_end(f);
 }
 
@@ -1173,8 +1231,13 @@ void p25_follow_unit(p25_follow_t *f, const p25_rx_unit_t *u, uint32_t now)
 
 uint16_t p25_follow_alias(const p25_follow_t *f)
 {
-	return (f->regroup_opts & 0x80) && f->view.tg == f->cfg->talk_group ?
-		f->supergroup : 0;
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++) {
+		const p25_follow_regroup_t *r = &f->regroups[i];
+
+		if ((r->opts & 0x80) && f->view.tg == r->member)
+			return r->supergroup;
+	}
+	return 0;
 }
 
 void p25_follow_call(p25_follow_t *f, const p25_call_t *c, uint32_t now)
@@ -1242,7 +1305,7 @@ void p25_follow_hold(p25_follow_t *f, uint16_t tg, uint32_t now)
 	f->manual_tg = tg;
 	f->hold_tg = 0;
 	if (tg && f->view.state == P25_FOLLOW_VOICE &&
-	    (f->view.unit_call || f->view.tg != tg || f->view.enc))
+	    (f->view.unit_call || !regroup_related(f, f->view.tg, tg) || f->view.enc))
 		leave(f, LEAVE_OTHER, now);
 	view_end(f);
 }

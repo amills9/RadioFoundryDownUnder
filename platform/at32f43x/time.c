@@ -7,6 +7,9 @@
 #include "platform.h"
 #include "hal_time.h"
 #include "hal_watchdog.h"
+#if CONFIG_SYSTEM_STATS
+#include "app/system_stats.h"
+#endif
 #if CONFIG_CRASH_LOG
 #include "app/watchdog.h"
 #endif
@@ -72,6 +75,9 @@ void hal_delay_ms(uint32_t ms)
 
 __attribute__((hot)) void vApplicationTickHook(void)
 {
+#if CONFIG_SYSTEM_STATS
+	system_stats_tick();
+#endif
 	// The interrupt handlers' stack (../cortexm/msp_stack.h): from the tick, which runs on it with room to spare
 	if (!msp_stack_canary_ok()) {
 		vApplicationStackOverflowHook(NULL, (char *)"irq");

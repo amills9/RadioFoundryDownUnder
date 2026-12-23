@@ -154,6 +154,10 @@ FreeRTOS call after the scheduler starts lets the idle task run and needs nothin
 | A CPU fault: the fault trace, then the record and the restart | `platform/hrc7000/irq.c` | one feed before the 3 s trace; the restart is a watchdog reset (3) |
 | A deliberate stop without the crash log (stack overflow or malloc-failed hook, a failed `configASSERT`) | `platform/*/main.c`, `FreeRTOSConfig.h` | none: they spin with interrupts off and the watchdog resets the radio, instead of leaving it stopped |
 
+The Cortex-M HRC air-session task also uses `watchdog_rest_ms` before polling when a continuous receive stream
+keeps idle out. The HRC6000 FM-copy poll processes no more than one ring of samples per call, so new samples cannot
+keep a single poll running indefinitely. This does not feed the watchdog from the receive task or change its timeout.
+
 ## 5. Unverified
 
 - The HR_C7000 counter's clock and load units (2.1): until measured, the real timeout is somewhere between 4 s and

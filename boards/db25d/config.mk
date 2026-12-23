@@ -46,6 +46,9 @@ MCU_DEFS += -DHRC_STUB_BASE=0x00030000u -DHRC_STUB_SIZE=0x00020000u
 endif
 # ci's maximal configuration (CONFIG_DMR on) builds the DMR transmitter too
 MAXIMAL_VARS := DB25D_DMR_TX=1
+# Leave the additional French catalog out of the network-heavy profile; the default and receiver-tools
+# configurations keep their normal language selection. Other boards still check the French catalog in maximal.
+MAXIMAL_SKIP := LANG_FR LANG_DEFAULT_FR
 # Bench sweep of the reference trim: make BOARD=db25d DB25D_TX_CENTER=116 replaces the page's TX center byte (the bias the C7000
 # modem drives into the TCXO, hardware-db25d.md 4.6). Unset: the page's value
 DB25D_TX_CENTER ?=

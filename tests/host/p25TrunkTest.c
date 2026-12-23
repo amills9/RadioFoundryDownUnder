@@ -2344,6 +2344,14 @@ static void testAirLoss(void)
 	rig_end();
 }
 
+static uint16_t regroup_group(const p25_follow_t *f, uint16_t member)
+{
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS; i++)
+		if (f->regroups[i].member == member)
+			return f->regroups[i].supergroup;
+	return 0;
+}
+
 static void testRegroup(void)
 {
 	static const p25_follow_cc_t cc[] = { { .hz = HZ_CC1 } };
@@ -2366,18 +2374,18 @@ static void testRegroup(void)
 	add[0] = 0;
 	p25_follow_tsbk(f, add, NAC + 1, now_ms);
 	p25_follow_tsbk(f, update, NAC, now_ms);
-	CHECK(!f->supergroup && view(f).state == P25_FOLLOW_CONTROL, "protected and foreign regroup ignored");
+	CHECK(!regroup_group(f, 100) && view(f).state == P25_FOLLOW_CONTROL, "protected and foreign regroup ignored");
 	p25_follow_tsbk(f, add, NAC, now_ms);
 	add[0] = 1;
 	p25_follow_tsbk(f, add, NAC, now_ms);
-	CHECK(!f->supergroup, "member deleted");
+	CHECK(!regroup_group(f, 100), "member deleted");
 	add[0] = 0;
 	p25_follow_tsbk(f, add, NAC, now_ms);
 	add[9] = 101;
 	p25_follow_tsbk(f, add, NAC, now_ms + 19000);
 	now_ms += 20000;
 	p25_follow_tsbk(f, update, NAC, now_ms);
-	CHECK(!f->supergroup && view(f).state == P25_FOLLOW_CONTROL, "other member does not renew timer");
+	CHECK(!regroup_group(f, 100) && view(f).state == P25_FOLLOW_CONTROL, "other member does not renew timer");
 	add[9] = 100;
 	p25_follow_tsbk(f, add, NAC, now_ms);
 	mk_grant(b, P25_OP_GRP_V_GRANT, P25_SVC_PROTECTED, 0x1009, 258, 42);
@@ -2395,15 +2403,15 @@ static void testRegroup(void)
 	p25_follow_tsbk(f, cmd, NAC, now_ms);
 	cmd[2] = 2;
 	p25_follow_tsbk(f, cmd, NAC, now_ms);
-	CHECK(f->supergroup == 258, "stale cancellation ignored");
+	CHECK(regroup_group(f, 100) == 258, "stale cancellation ignored");
 	cmd[2] = 1;
 	p25_follow_tsbk(f, cmd, NAC, now_ms);
-	CHECK(!f->supergroup, "matching sequence removed");
+	CHECK(!regroup_group(f, 100), "matching sequence removed");
 	cmd[2] = 0x61;
 	p25_follow_tsbk(f, cmd, NAC, now_ms);
 	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x100A, 100, 42);
 	p25_follow_tsbk(f, b, NAC, now_ms);
-	CHECK(!f->supergroup && view(f).tg == 100, "member grant cancels patch");
+	CHECK(!regroup_group(f, 100) && view(f).tg == 100, "member grant cancels patch");
 	retune(f);
 	unit_duid(f, P25_DUID_TDU);
 	retune(f);
@@ -2436,6 +2444,156 @@ static void testRegroup(void)
 	CHECK(view(f).state == P25_FOLLOW_CONTROL, "immediate repeat of wrong grant suppressed");
 	p25_follow_tsbk(f, b, NAC, now_ms + P25_FOLLOW_REJOIN_MS);
 	CHECK(view(f).state == P25_FOLLOW_VOICE, "wrong grant suppression expires");
+	rig_end();
+}
+
+static void regroup_ready(p25_follow_cfg_t *cfg)
+{
+	uint8_t b[12];
+
+	rig_begin(cfg, 0);
+	mk_net(b, WACN, SYSID);
+	p25_follow_tsbk(&rig.fol, b, NAC, now_ms);
+	mk_iden(b, P25_OP_IDEN_UP, 1, 0, 851006250, 50);
+	p25_follow_tsbk(&rig.fol, b, NAC, now_ms);
+}
+
+static void testRegroupSelection(void)
+{
+	static const p25_follow_cc_t cc[] = { { .hz = HZ_CC1 } };
+	static const uint16_t groups[] = { 101, 102, 103, 104, 105, 106, 107, 108, 109 };
+	p25_follow_cfg_t cfg = { .wacn = WACN, .sysid = SYSID, .nac = NAC, .talk_group = 100,
+		.flags = P25_FOLLOW_SKIP_ENC, .ncc = 1, .cc = cc, .ngroups = 9, .groups = groups };
+	p25_follow_t *f = &rig.fol;
+	uint8_t b[12], add[12] = { 0, 0x90, 1, 2, 0, 99, 0, 98, 0, 101 };
+
+	// Selected RX-list member, follow-all without an announcement, direct supergroup,
+	// manual hold on a member, and the second grant of a Motorola update.
+	for (unsigned mode = 0; mode < 5; mode++) {
+		cfg.talk_group = mode == 2 ? 258 : 100;
+		cfg.flags = P25_FOLLOW_SKIP_ENC | (mode == 1 ? P25_FOLLOW_ALL_GROUPS : 0);
+		regroup_ready(&cfg);
+		if (mode == 0 || mode == 3 || mode == 4)
+			p25_follow_tsbk(f, add, NAC, now_ms);
+		if (mode == 3)
+			p25_follow_hold(f, 101, now_ms);
+		mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x100A, 258, 42);
+		b[0] = 2;
+		b[1] = 0x90;
+		if (mode == 4) {
+			uint8_t update[12] = { 3, 0x90, 0x10, 9, 0, 99, 0x10, 10, 1, 2 };
+
+			memcpy(b, update, sizeof b);
+		}
+		p25_follow_tsbk(f, b, NAC, now_ms);
+		CHECK(view(f).state == P25_FOLLOW_VOICE && view(f).tg == 258 && view(f).voice_hz == HZ_VA,
+		      "Motorola grant selection %u follows", mode);
+		CHECK(!nsends && !view(f).reg_tx && !view(f).aff_tx, "patch selection %u stays receive only", mode);
+		if (mode == 0) {
+			retune(f);
+			p25_follow_hold(f, 101, now_ms);
+			CHECK(view(f).state == P25_FOLLOW_VOICE, "holding a mapped member keeps its active patch call");
+		}
+		rig_end();
+	}
+
+	cfg.talk_group = 100;
+	cfg.flags = P25_FOLLOW_SKIP_ENC;
+	regroup_ready(&cfg);
+	p25_follow_tsbk(f, add, NAC, now_ms);
+	CHECK(regroup_group(f, 101) == 258, "RX-list member announcement learned");
+	add[3] = 3;
+	add[9] = 102;
+	p25_follow_tsbk(f, add, NAC, now_ms + 1000);
+	CHECK(regroup_group(f, 101) == 258 && regroup_group(f, 102) == 259, "independent patches coexist");
+	// Removing one member must not discard another patch.
+	add[0] = 1;
+	add[3] = 2;
+	add[9] = 101;
+	p25_follow_tsbk(f, add, NAC, now_ms + 1001);
+	CHECK(!regroup_group(f, 101) && regroup_group(f, 102) == 259, "deletion leaves unrelated mapping");
+	// An ordinary grant cancels only the member named, not all active patches.
+	add[0] = 0;
+	p25_follow_tsbk(f, add, NAC, now_ms + 1002);
+	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x100A, 101, 42);
+	p25_follow_tsbk(f, b, NAC, now_ms + 1003);
+	CHECK(!regroup_group(f, 101) && regroup_group(f, 102) == 259, "member grant leaves other patch");
+	rig_end();
+
+	regroup_ready(&cfg);
+	add[0] = 0;
+	p25_follow_tsbk(f, add, NAC, now_ms);
+	add[9] = 102;
+	p25_follow_tsbk(f, add, NAC, now_ms);
+	f->hold_tg = 258;
+	add[0] = 1;
+	add[9] = 101;
+	p25_follow_tsbk(f, add, NAC, now_ms);
+	CHECK(f->hold_tg == 258 && regroup_group(f, 102) == 258, "removing one shared member preserves group hold");
+	add[9] = 102;
+	p25_follow_tsbk(f, add, NAC, now_ms);
+	CHECK(!f->hold_tg, "removing last shared member releases group hold");
+	add[0] = 0;
+	add[9] = 101;
+	rig_end();
+
+	// Refreshing one mapping must not keep another alive.
+	regroup_ready(&cfg);
+	p25_follow_tsbk(f, add, NAC, now_ms);
+	add[3] = 3;
+	add[9] = 102;
+	p25_follow_tsbk(f, add, NAC, now_ms + 1000);
+	mk_net(b, WACN, SYSID);
+	p25_follow_tsbk(f, b, NAC, now_ms + P25_FOLLOW_REGROUP_MS);
+	CHECK(!regroup_group(f, 101) && regroup_group(f, 102) == 259, "mappings expire independently");
+	rig_end();
+
+	// Bound cache growth and replace the least recently refreshed selected member.
+	regroup_ready(&cfg);
+	for (unsigned i = 0; i < P25_FOLLOW_REGROUPS + 1; i++) {
+		add[3] = (uint8_t)(2 + i);
+		add[9] = (uint8_t)(101 + i);
+		p25_follow_tsbk(f, add, NAC, now_ms + i);
+	}
+	CHECK(!regroup_group(f, 101) && regroup_group(f, 109) == 266, "full cache replaces oldest mapping");
+	rig_end();
+
+	// A4 sequence changes and cancellations apply to their supergroup only.
+	regroup_ready(&cfg);
+	uint8_t cmd[12] = { 0x30, 0xA4, 0xE1, 1, 2, 0, 0, 0, 0, 101 };
+
+	p25_follow_tsbk(f, cmd, NAC, now_ms);
+	cmd[4] = 3;
+	cmd[9] = 102;
+	p25_follow_tsbk(f, cmd, NAC, now_ms);
+	CHECK(regroup_group(f, 101) == 258 && regroup_group(f, 102) == 259, "A4 RX-list memberships coexist");
+	cmd[4] = 2;
+	cmd[9] = 99;
+	cmd[2] = 0xE2;
+	p25_follow_tsbk(f, cmd, NAC, now_ms);
+	CHECK(!regroup_group(f, 101) && regroup_group(f, 102) == 259, "A4 replacement removes only its old sequence");
+	cmd[4] = 3;
+	cmd[2] = 1;
+	p25_follow_tsbk(f, cmd, NAC, now_ms);
+	CHECK(!regroup_group(f, 102), "A4 matching cancellation removes RX-list membership");
+	rig_end();
+
+	// Follow-all must still reject protected grants and grants from another NAC.
+	cfg.flags |= P25_FOLLOW_ALL_GROUPS;
+	regroup_ready(&cfg);
+	mk_grant(b, P25_OP_GRP_V_GRANT, P25_SVC_PROTECTED, 0x100A, 258, 42);
+	b[0] = 2;
+	b[1] = 0x90;
+	p25_follow_tsbk(f, b, NAC, now_ms);
+	CHECK(view(f).state == P25_FOLLOW_CONTROL && view(f).enc_skip == 1, "follow-all rejects protected patch grant");
+	b[2] = 0;
+	b[0] |= P25_TSBK_P;
+	p25_follow_tsbk(f, b, NAC, now_ms + P25_FOLLOW_REJOIN_MS);
+	CHECK(view(f).state == P25_FOLLOW_CONTROL && !view(f).follows, "protected signalling block rejected");
+	b[0] &= (uint8_t)~P25_TSBK_P;
+	p25_follow_tsbk(f, b, NAC + 1, now_ms);
+	CHECK(view(f).state == P25_FOLLOW_CONTROL && !view(f).follows, "foreign NAC patch grant rejected");
+	CHECK(!nsends, "negative patch cases do not transmit");
 	rig_end();
 }
 
@@ -2640,6 +2798,7 @@ int main(void)
 	testChannels();
 	testFollowHand();
 	testRegroup();
+	testRegroupSelection();
 	testFollowPhase2();
 	testFollowOptions();
 	testAccess();

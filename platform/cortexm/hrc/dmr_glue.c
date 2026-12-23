@@ -26,6 +26,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "hal_time.h"
+#include "app/watchdog.h"
 #include "debuglink/dlog.h"
 #if CONFIG_AIR
 #include "modem/hrc_common/hrc6000_air.h"
@@ -589,6 +590,16 @@ static void dmr_task(void *arg)
 	dmr_event_t ev;
 	dmr_burst_t burst;
 	for (;;) {
+#if CONFIG_AIR
+		// Pending copy notifications need not leave a wait at the top of the loop.
+		// Let idle feed the watchdog when receive work has kept it out, as the
+		// host link does for a continuous stream of requests.
+		if (air_on) {
+			uint32_t rest = watchdog_rest_ms(hal_millis());
+			if (rest)
+				vTaskDelay(pdMS_TO_TICKS(rest));
+		}
+#endif
 		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(DMR_POLL_MS));
 #if CONFIG_DMR
 		dmrSoftHoldSet(&soft_hold, active && !AIR_ON());

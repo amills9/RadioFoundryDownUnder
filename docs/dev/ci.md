@@ -44,7 +44,7 @@ push runs only the manual workflow. A newer push cancels the run in progress (`c
 |---|---|
 | `unit tests` | `SANITIZE=1 tools/coverage.sh` (the host tests with the tshark pcap checks, built once with `--coverage` and ASan / UBSan, and gcovr's report), then the bench tools (`tools/ci.sh --steps bench`) and the UI screen gallery (`uiSim --gallery`) |
 | `checks` | `tools/ci.sh --steps registry,python,licenses` (doc links and the strict web site build among the Python checks; the job installs `site/requirements.txt` for the site) |
-| `firmware (Arm)` | `tools/ci.sh --quick --steps firmware --toolchain arm`: every board built with the Arm toolchain, default and maximal (with the stack check), in one job |
+| `firmware (Arm)` | `tools/ci.sh --quick --steps firmware --toolchain arm`: every board built with the Arm toolchain, default, maximal and receiver-tools (with the stack check), in one job |
 | `firmware (C-SKY)` | `tools/ci.sh --quick --steps firmware --toolchain csky`, in the csky-elf image (`tools/docker/csky-toolchain/run.sh`) unless the runner has csky-elf GCC; skipped where the image isn't available |
 
 There is one firmware job per toolchain, not one per radio or per platform: a job's checkout and start take longer
@@ -191,6 +191,14 @@ The maximal build turns on every switch except the board's `BOARD_UNSUPPORTED` (
 ([build-config.md](../build-config.md#unsupported-not-written-unconfirmed)). Not-written switches stay off because
 they add code that doesn't run on the radio but still takes its flash and RAM, so a shared addition could push one
 radio over and fail CI on unrelated pull requests.
+
+The maximal profile also leaves out `POCSAG`, `PAGER_TRIGGER`, `P25_DISCOVERY`, `SYSTEM_STATS` and `SMARTSCAN`. A separate
+`receiver-tools` profile builds these supported tools together, with P25 trunking enabled where supported.
+It uses P25 (or NXDN if P25 is unavailable), follows the board's resource exclusions for P25 trunking, and
+leaves the other air modes, packet gateway, USB networking, USRP, hotspot, SFR, APRS and satellite tracking off. The
+default and maximal profiles still check those features. This checks both combinations without requiring
+the receiver tools and every network service to share the smallest radios' flash and RAM. Both profiles
+must link within the existing memory regions and pass the static task-stack check.
 
 One job per toolchain runs its boards one after another (artifacts `matrix-arm`, `matrix-csky`). A job per board would finish each board sooner, but it
 repeats the checkout, the submodules and the toolchain set-up for every board, and a 4-core runner is kept busy by

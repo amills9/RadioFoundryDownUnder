@@ -21,7 +21,8 @@ MCU_DEFS   += $(D578UV_DEFS)
 # bytes to spare. The UI task's depth moves with link-time optimization: inlining across the whole image put
 # 8 more bytes in a codeplug read's frame when unrelated code changed elsewhere, so its 0 spare is that margin
 MCU_DEFS   += -DRADIO_TASK_STACK=842 -DHOSTLINK_TASK_STACK=648 -DUI_TASK_STACK_WORDS=528 -DSTART_TASK_STACK=688
-MCU_DEFS   += -DINPUT_TASK_STACK=202 -DUSB_TASK_STACK=228
+# The receiver-tools profile needs 580 bytes on USB's deepest path plus 336 bytes of port overhead and margin.
+MCU_DEFS   += -DINPUT_TASK_STACK=202 -DUSB_TASK_STACK=230
 # The debug log ring (core/debuglink/dlog.h): 1 KB, about 15 lines, for RAM
 MCU_DEFS   += -DDLOG_RING_BYTES=1024
 # NXDN's receive filter in the soft modem (core/air/air_softmodem.h), on here first

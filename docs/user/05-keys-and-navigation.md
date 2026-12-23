@@ -150,6 +150,8 @@ banner about a message or a call alert is up, **#** opens what it is about. **Ba
 ## System Stats
 
 On a build with `CONFIG_SYSTEM_STATS=y`, press **OK → 8 Custom Tools → 6 System Stats**.
+
+This page is available on the main radio processor; a secondary receiver without a display does not provide it.
 The page shows estimated CPU load, task heap and channel-slot usage, uptime, last reset reason, and
 battery charge and voltage. Open **Details** for heap fragmentation, task stack headroom, zone, contact,
 and ID database usage, and DMR modem and audio counters. Reopen **Details** to refresh its snapshot.
