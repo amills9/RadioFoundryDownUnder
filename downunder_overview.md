@@ -246,16 +246,17 @@ in Site Finder or **Receive only** in Roam.
 
 ## Build profiles and releases
 
-Stable version tags on `downunder` trigger two DM-32UV builds in GitHub Actions.
+Stable version tags on `downunder` trigger two DM-32UV builds and a 5 W Retevis RT3S build in GitHub Actions.
 
 | Release asset | Profile |
 | --- | --- |
 | `rfoundry_dm32.bin` | Regular firmware with all eight Custom Tools, including experimental ACARS RX. |
 | `rfoundry_dm32_ysf.bin` | YSF (System Fusion/C4FM) firmware with ACARS RX and the Spanish display language disabled. Waterfall, TFTP, SNMP, and live web control are enabled. |
+| `rfoundry_rt3s.bin` | 5 W Retevis RT3S firmware with Pager RX, P25T, and YSF. Pager TX and POCSAG Trigger are disabled. |
 
 The Web Flasher's **Target firmware version** picker uses the regular image. To install the YSF image, download
 `rfoundry_dm32_ysf.bin` from GitHub Releases and select the local firmware file in the flasher.
-Both images are listed in the release's `SHA256SUMS`.
+All three images are listed in the release's `SHA256SUMS`.
 Development tags publish prereleases. The fork distributes firmware through GitHub Releases.
 Open the [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) and choose **Update**
 to update a radio already running RadioFoundry. Connect the radio, then use **Target firmware version** to keep the

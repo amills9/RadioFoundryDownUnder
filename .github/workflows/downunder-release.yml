@@ -51,10 +51,27 @@ jobs:
           mkdir -p dist
           cp build/dm32/rfoundry_dm32.bin LICENSE dist/
           cp build/dm32-ysf/rfoundry_dm32.bin dist/rfoundry_dm32_ysf.bin
-          (cd dist && sha256sum rfoundry_dm32.bin rfoundry_dm32_ysf.bin > SHA256SUMS)
+      - name: Set up the Arm toolchain
+        id: arm
+        uses: ./.github/actions/toolchain
+        with:
+          toolchain: arm
+      - name: Build 5 W Retevis RT3S with Pager RX
+        env:
+          RUN: ${{ steps.arm.outputs.run }}
+        run: |
+          set -euo pipefail
+          $RUN make BOARD=mduv380 RELEASE= BUILD=build/rt3s -j"$(nproc)" \
+            CONFIG_P25=y CONFIG_P25_TRUNK=y CONFIG_YSF=y CONFIG_P25_DISCOVERY=n \
+            CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=n CONFIG_PAGER_TX=n \
+            CONFIG_HOSTLINK=y CONFIG_DEBUGLINK=y CONFIG_BENCH_DIAG=y \
+            CONFIG_ACARS=n CONFIG_WATERFALL=n CONFIG_SYSTEM_STATS=n CONFIG_SMARTSCAN=n CONFIG_USB_NETWORK=n \
+            all stack-check
+          cp build/rt3s/rfoundry_mduv380.bin dist/rfoundry_rt3s.bin
+          (cd dist && sha256sum rfoundry_dm32.bin rfoundry_dm32_ysf.bin rfoundry_rt3s.bin > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: downunder-dm32-${{ github.ref_name }}
+          name: downunder-firmware-${{ github.ref_name }}
           path: dist/
           if-no-files-found: error
 
@@ -66,9 +83,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: downunder-dm32-${{ github.ref_name }}
+          name: downunder-firmware-${{ github.ref_name }}
           path: dist
-      - name: Publish both firmware images and checksums
+      - name: Publish firmware images and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -77,15 +94,15 @@ jobs:
           cd dist
           sha256sum -c SHA256SUMS
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" rfoundry_dm32.bin rfoundry_dm32_ysf.bin SHA256SUMS LICENSE --clobber
+            gh release upload "$GITHUB_REF_NAME" rfoundry_dm32.bin rfoundry_dm32_ysf.bin rfoundry_rt3s.bin SHA256SUMS LICENSE --clobber
           else
             release_flags=()
             if [[ "$GITHUB_REF_NAME" == *-dev* ]]; then
               release_flags+=(--prerelease)
             fi
-            gh release create "$GITHUB_REF_NAME" rfoundry_dm32.bin rfoundry_dm32_ysf.bin SHA256SUMS LICENSE \
+            gh release create "$GITHUB_REF_NAME" rfoundry_dm32.bin rfoundry_dm32_ysf.bin rfoundry_rt3s.bin SHA256SUMS LICENSE \
               --verify-tag "${release_flags[@]}" --title "RadioFoundry Down Under $GITHUB_REF_NAME" \
-              --notes "For the Baofeng DM-32UV digital version only. The regular image includes all eight Custom Tools, including experimental ACARS RX. The separate YSF image enables System Fusion and disables ACARS RX and Spanish display language. Firmware ships without the codec. Flash at your own risk."
+              --notes "The regular Baofeng DM-32UV image includes all eight Custom Tools. The DM-32UV YSF image disables ACARS RX and Spanish display language. The 5 W Retevis RT3S image includes Pager RX, P25T, and YSF. Firmware ships without the codec. Flash at your own risk."
           fi
 
   refresh-pages:
