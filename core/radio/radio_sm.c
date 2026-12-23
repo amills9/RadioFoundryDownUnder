@@ -8627,7 +8627,7 @@ static void bench_key(radio_sm_t *sm, uint32_t hz, uint8_t power, bool authorize
 {
 	static const subtone_t none = { TONE_NONE, 0 };
 	// Raw symbol streams can carry POCSAG without identifying the protocol.
-	if (hz == POCSAG_TX_DENIED_HZ)
+	if (pocsag_tx_frequency_denied(hz))
 		return;
 	if (!sm->air_bench || sm->bench_keyed || board.air == NULL || max_ms == 0 ||
 	    !authorized || !board_in_band(hz, true)) {
@@ -8781,7 +8781,7 @@ static void pager_tx_start(radio_sm_t *sm, uint32_t now_ms)
 void radio_sm_pager_tx(radio_sm_t *sm, pager_tx_settings_t settings,
 		      const pocsag_tx_page_t *page, uint32_t now_ms)
 {
-	sm->view.pager_tx = settings.hz == POCSAG_TX_DENIED_HZ ? PAGER_TX_DENIED_FREQ : PAGER_TX_FAILED;
+	sm->view.pager_tx = pocsag_tx_frequency_denied(settings.hz) ? PAGER_TX_DENIED_FREQ : PAGER_TX_FAILED;
 	changed(sm);
 	if (sm->view.pager_tx == PAGER_TX_DENIED_FREQ)
 		return;

@@ -4489,8 +4489,8 @@ msgstr "Non envoyé"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_DENIED_FREQ"
-msgid "Pager TX blocked on 148.5875 MHz"
-msgstr "Émission pager bloquée sur 148.5875 MHz"
+msgid "Pager TX blocked here"
+msgstr "Émission pager bloquée ici"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_INCOMPLETE"

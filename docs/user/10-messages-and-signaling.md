@@ -225,7 +225,7 @@ requests** turns the answers off.
 
 **Do not transmit on licensed paging frequencies.** Use only frequencies and modes you are authorized
 to transmit on, and verify the frequency before choosing **Transmit**.
-Pager TX is blocked on **148.5875 MHz**. Pager RX can still listen there.
+Pager TX is blocked on **148.5875 MHz** and **148.9875 MHz**. Pager RX can still listen on both frequencies.
 
 On a build with Pager TX, select any channel that allows transmission and open **8 Custom Tools → 3 Pager TX**.
 Sending interrupts reception and returns the radio to its selected channel afterward. A trunked channel reacquires

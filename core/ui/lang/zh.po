@@ -4491,8 +4491,8 @@ msgstr "未发送"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_DENIED_FREQ"
-msgid "Pager TX blocked on 148.5875 MHz"
-msgstr "148.5875 MHz 禁止发射"
+msgid "Pager TX blocked here"
+msgstr "此频率禁止发射"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_INCOMPLETE"
