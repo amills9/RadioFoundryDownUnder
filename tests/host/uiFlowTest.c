@@ -137,6 +137,7 @@ static const flow_t flows[] = {
 	  "screen=pager-tx toast=Pager_TX_blocked_here", 1, false },
 	{ "Pager TX explicitly denies 148.9875 MHz", "ok 8 3 down down ok 1 4 8 9 8 7 5 ok down down down", "ok",
 	  "screen=pager-tx toast=Pager_TX_blocked_here", 1, false },
+<<<<<<< HEAD
 #endif
 #if CONFIG_SIGNAL_FINDER
 	// Each flow leaves the sweep stopped and the settings as it found them: the screen keeps them while the radio runs
@@ -152,6 +153,8 @@ static const flow_t flows[] = {
 	{ "Signal Finder turns a mode off and on", "ok 8 9", "down down down down down ok ok",
 	  "screen=signal-finder focus=P25", 7, false },
 	{ "Signal Finder stops when closed", "ok 8 9 ok", "back 9", "screen=signal-finder shows=Off", 2, false },
+=======
+>>>>>>> upstream
 #endif
 #if CONFIG_P25_DISCOVERY
 	{ "Standard Tools hide P25 Site Finder", "p25", "ok 6", "screen=tools hides=P25_Site_Finder", 2, false },
