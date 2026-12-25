@@ -173,6 +173,9 @@ void air_softmodem_rx_reset(air_softmodem_t *m)
 	smg.resets++;
 }
 
+static void copy_half(int h, bool poll);
+static unsigned copy_refills;
+
 // One chunk out per call, so the path to the session's callback is checked too
 void air_softmodem_rx(air_softmodem_t *m, const int16_t *samples, uint16_t n, uint32_t at_us)
 {
@@ -188,6 +191,10 @@ void air_softmodem_rx(air_softmodem_t *m, const int16_t *samples, uint16_t n, ui
 	static const int8_t soft[1] = { 0 };
 	air_chunk_t c = { .t_us = at_us, .nsyms = 1, .sync_at = -1, .hard = hard, .soft = soft };
 	m->out(&c, m->ctx);
+	if (copy_refills) {
+		copy_refills--;
+		copy_half(AIR->ram_half, false);
+	}
 }
 
 // --- Events ---
@@ -1229,6 +1236,31 @@ static void test_copy(void)
 
 // A board that receives through the copy only: a profile the correlator would take opens on the copy, the chip in FM
 // and the soft modem receiving; the same board without the option opens on the correlator
+static void test_copy_poll_budget(void)
+{
+	static const hal_baseband_t tap = { .rx_rate_hz = HRC6000_AIR_COPY_HZ, .rx_hi_hz = HRC6000_AIR_COPY_HI_HZ };
+	air_profile_t p = p25();
+
+	fresh();
+	memset(&smg, 0, sizeof smg);
+	fm_ram = true;
+	copy_next = 0;
+	hrc6000_air_init(AIR, &dev, &ops, BUF, &sm_mem, &tap, true);
+	CHECK(hrc6000_air_open(AIR, &p, on_event, NULL));
+	copy_half(0, false);
+	copy_half(1, false);
+	copy_half(0, false);
+	copy_refills = 6;
+	hrc6000_air_poll(AIR);
+	CHECK(smg.calls == HRC6000_AIR_RING / HRC6000_AIR_COPY_HALF);
+	CHECK(AIR->rhead != AIR->rtail && copy_refills > 0);
+	copy_refills = 0;
+	hrc6000_air_poll(AIR);
+	CHECK(AIR->rhead == AIR->rtail);
+	hrc6000_air_close(AIR, true);
+	fm_ram = false;
+}
+
 static void test_copy_only(void)
 {
 	static const hal_baseband_t tap = { .rx_rate_hz = HRC6000_AIR_COPY_HZ, .rx_hi_hz = HRC6000_AIR_COPY_HI_HZ };
@@ -1499,6 +1531,7 @@ int main(void)
 	test_abort_stall_suspend();
 	test_open_close();
 	test_copy();
+	test_copy_poll_budget();
 	test_copy_only();
 	test_air_lost_note();
 	test_copy_saved_once();

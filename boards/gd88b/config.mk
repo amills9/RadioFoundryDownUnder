@@ -64,6 +64,7 @@ BOARD_UNSUPPORTED += DTMF	# B has no transmitter
 BOARD_UNSUPPORTED += STUB_ENTRY	# B's stub comes through its BL2 and A's bridge
 BOARD_UNSUPPORTED += NAND_STORAGE	# B keeps no settings: SoC A stores them
 BOARD_UNSUPPORTED += TASK_STACKS	# B has no storage or display to report on: SoC A does this
+BOARD_UNSUPPORTED += SYSTEM_STATS	# B has no radio UI or application services to report: SoC A does this
 BOARD_UNSUPPORTED += CRASH_SCREEN	# B has no storage or display to report on: SoC A does this
 BOARD_UNSUPPORTED += FAULT_TRACE	# B has no storage or display to report on: SoC A does this
 BOARD_UNSUPPORTED += AM_RX	# the air band, broadcast tuner and APRS are SoC A's

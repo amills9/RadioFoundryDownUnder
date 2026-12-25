@@ -4044,7 +4044,7 @@ msgctxt "CUSTOM_PAGER_RX_LABEL"
 msgid "Pager RX"
 msgstr "Pager RX"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ROAM_TITLE"
 msgid "P25T Roam"
 msgstr "P25T 漫游"
@@ -4129,7 +4129,7 @@ msgctxt "DISC_FAILED"
 msgid "Failed"
 msgstr "失败"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "正在扫描"
@@ -4511,8 +4511,8 @@ msgstr "未发送"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_DENIED_FREQ"
-msgid "Pager TX blocked on 148.5875 MHz"
-msgstr "148.5875 MHz 禁止发射"
+msgid "Pager TX blocked here"
+msgstr "此频率禁止发射"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_INCOMPLETE"
@@ -6120,6 +6120,11 @@ msgid "Tracking stopped"
 msgstr "跟踪已停止"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_HUNT"
+msgid "Finding system"
+msgstr "搜索中"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_REPEAT"
 msgid "RPT"
 msgstr "中继"
@@ -6145,6 +6150,11 @@ msgid "NO TX"
 msgstr "禁发"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_ROAM"
+msgid "Roam"
+msgstr "漫游"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"
 msgid "DUAL"
 msgstr "双守"
@@ -6158,11 +6168,6 @@ msgstr "扫描"
 msgctxt "TOP_CHIP_ROAM"
 msgid "ROAM"
 msgstr "漫游"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_STATE_P25T_HUNT"
-msgid "Finding system"
-msgstr "搜索中"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_WAIT"
@@ -6608,11 +6613,6 @@ msgstr "锁"
 msgctxt "HOME_CHIP_ROAM_WEAK"
 msgid "Roam?"
 msgstr "漫游？"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_CHIP_ROAM"
-msgid "Roam"
-msgstr "漫游"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_DMON"

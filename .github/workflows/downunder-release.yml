@@ -5,6 +5,8 @@ name: Down Under firmware release
 on:
   push:
     tags: ["v[0-9]*"]
+    branches: [downunder]
+    paths: [.github/workflows/downunder-release.yml]
 
 permissions:
   contents: read
@@ -19,9 +21,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify the release tag
+        if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-dev\.?[1-9][0-9]*)?$ ]]
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-dev\.?[1-9][0-9]*|-amills9\.[1-9][0-9]*)?$ ]]
           main=refs/remotes/origin/downunder
           if ! git merge-base --is-ancestor HEAD "$main"; then
             # A development tag may test a branch that builds on Down Under.
@@ -36,25 +39,88 @@ jobs:
         with:
           toolchain: csky
           image: ${{ vars.RFOUNDRY_CSKY_IMAGE }}
-      - name: Build DM-32UV with all Custom Tools
+      - name: Build regular and YSF DM-32UV images
         env:
           RUN: ${{ steps.tc.outputs.run }}
         run: |
           set -euo pipefail
           # Down Under tags use a different version scheme from the firmware's calendar label.
-          $RUN make BOARD=dm32 CONFIG_YSF=n RELEASE= BUILD=build/dm32 -j"$(nproc)" \
-            CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y \
-            CONFIG_WATERFALL=y CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
-          mkdir -p dist
-          cp build/dm32/rfoundry_dm32.bin LICENSE dist/
-          (cd dist && sha256sum rfoundry_dm32.bin > SHA256SUMS)
+          common=(BOARD=dm32 RELEASE= -j"$(nproc)"
+            CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y
+            CONFIG_WATERFALL=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y CONFIG_SIGNAL_FINDER=y)
+          regular=(BUILD=build/dm32 CONFIG_YSF=n CONFIG_ACARS=y)
+          ysf=(BUILD=build/dm32-ysf CONFIG_YSF=y CONFIG_LANG_ES=n CONFIG_ACARS=n CONFIG_SNMP=y CONFIG_NET_WEBCTL=y)
+          $RUN make "${common[@]}" "${regular[@]}"
+          $RUN make "${common[@]}" "${ysf[@]}" all stack-check
+          $RUN make -s "${common[@]}" "${regular[@]}" print-config > build/dm32/release-config
+          $RUN make -s "${common[@]}" "${ysf[@]}" print-config > build/dm32-ysf/release-config
+      - name: Set up the Arm toolchain
+        id: arm
+        uses: ./.github/actions/toolchain
+        with:
+          toolchain: arm
+      - name: Build 5 W Retevis RT3S with Pager RX
+        env:
+          RUN: ${{ steps.arm.outputs.run }}
+        run: |
+          set -euo pipefail
+          rt3s=(BOARD=mduv380 RELEASE= BUILD=build/rt3s -j"$(nproc)"
+            CONFIG_P25=y CONFIG_P25_TRUNK=y CONFIG_YSF=y CONFIG_P25_DISCOVERY=n
+            CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=n CONFIG_PAGER_TX=n
+            CONFIG_HOSTLINK=y CONFIG_DEBUGLINK=y CONFIG_BENCH_DIAG=y
+            CONFIG_ACARS=n CONFIG_WATERFALL=n CONFIG_SYSTEM_STATS=n CONFIG_SMARTSCAN=n CONFIG_USB_NETWORK=n
+            CONFIG_SIGNAL_FINDER=y)
+          $RUN make "${rt3s[@]}" all stack-check
+          $RUN make -s "${rt3s[@]}" print-config > build/rt3s/release-config
+      - name: Build Baofeng DM-1701 with every Custom Tool
+        env:
+          RUN: ${{ steps.arm.outputs.run }}
+        run: |
+          set -euo pipefail
+          # CONFIG_DU_TOOLS: every tool the radio can run; boards/dm1701/config.mk's DU_MAKE_ROOM makes them fit
+          dm1701=(BOARD=dm1701 RELEASE= BUILD=build/dm1701 -j"$(nproc)" CONFIG_DU_TOOLS=y)
+          $RUN make "${dm1701[@]}" all stack-check
+          $RUN make -s "${dm1701[@]}" print-config > build/dm1701/release-config
+      - name: Package and verify firmware and CLI manifests
+        run: |
+          set -euo pipefail
+          version="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then version="build-${GITHUB_SHA:0:8}"; fi
+          package() {
+            local board="$1" directory="$2" asset="$3" features
+            features=$(awk -F= '/^[A-Z0-9_]+=y$/ {print $1}' "$directory/release-config" | paste -sd, -)
+            test -n "$features"
+            python3 tools/release.py --board "$board" --version "$version" \
+              --bin "$directory/rfoundry_$board.bin" --asset-stem "$asset" --features "$features" --out dist
+          }
+          package dm32 build/dm32 rfoundry_dm32
+          package dm32 build/dm32-ysf rfoundry_dm32_ysf
+          package mduv380 build/rt3s rfoundry_rt3s
+          package dm1701 build/dm1701 rfoundry_dm1701
+          cp LICENSE dist/
+          PYTHONPATH=tools/rfoundry python3 - <<'PYVERIFY'
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          from rfoundry.cli import load_image
+
+          for name, expected in (("rfoundry_dm32", "dm32"), ("rfoundry_dm32_ysf", "dm32"),
+                                 ("rfoundry_rt3s", "mduv380"), ("rfoundry_dm1701", "dm1701")):
+              path = Path("dist") / (name + ".bin")
+              board, manifest, _, merged = load_image(
+                  SimpleNamespace(image=str(path), manifest=None, release=None), None)
+              assert board.id == expected and manifest["image"]["file"] == path.name
+              assert not manifest["codec"]["included"] and merged is None
+          PYVERIFY
+          (cd dist && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: downunder-dm32-${{ github.ref_name }}
+          name: downunder-firmware-${{ github.ref_name }}
           path: dist/
           if-no-files-found: error
 
   publish:
+    if: github.ref_type == 'tag'
     needs: firmware
     runs-on: ubuntu-24.04
     permissions:
@@ -62,9 +128,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: downunder-dm32-${{ github.ref_name }}
+          name: downunder-firmware-${{ github.ref_name }}
           path: dist
-      - name: Publish the firmware and checksum
+      - name: Publish firmware images, manifests, and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -72,16 +138,19 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum -c SHA256SUMS
+          assets=(rfoundry_dm32.{bin,json} rfoundry_dm32_ysf.{bin,json} rfoundry_rt3s.{bin,json} rfoundry_dm1701.{bin,json}
+            SHA256SUMS LICENSE)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" rfoundry_dm32.bin SHA256SUMS LICENSE --clobber
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
           else
             release_flags=()
-            if [[ "$GITHUB_REF_NAME" == *-dev* ]]; then
+            # Development tags, and the amills9 fork's builds on a Down Under version (vX.Y.Z-amills9.N), are pre-releases
+            if [[ "$GITHUB_REF_NAME" == *-dev* || "$GITHUB_REF_NAME" == *-amills9.* ]]; then
               release_flags+=(--prerelease)
             fi
-            gh release create "$GITHUB_REF_NAME" rfoundry_dm32.bin SHA256SUMS LICENSE \
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
               --verify-tag "${release_flags[@]}" --title "RadioFoundry Down Under $GITHUB_REF_NAME" \
-              --notes "For the Baofeng DM-32UV digital version only. All eight Custom Tools enabled. ACARS RX is experimental. Firmware ships without the codec. Flash at your own risk."
+              --notes "The regular Baofeng DM-32UV image includes all nine Custom Tools, Signal Finder included. The DM-32UV YSF image disables ACARS RX and Spanish display language. The 5 W Retevis RT3S image includes Pager RX, P25T, YSF, and Signal Finder. The Baofeng DM-1701 image includes every Custom Tool except ACARS RX, without Spanish, satellite tracking, and GPS. Firmware ships without the codec. Flash at your own risk."
           fi
 
   refresh-pages:

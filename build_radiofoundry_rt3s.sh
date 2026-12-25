@@ -22,6 +22,7 @@ BUILD_OPTIONS=(
     CONFIG_WATERFALL=n CONFIG_SYSTEM_STATS=n CONFIG_SMARTSCAN=n
     # Leave room for paging and discovery in the RT3S flash and RAM.
     CONFIG_USB_NETWORK=n
+    CONFIG_SIGNAL_FINDER=y
 )
 
 # The toolchain runner pulls the Arm image on first use.

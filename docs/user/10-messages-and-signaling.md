@@ -225,7 +225,7 @@ requests** turns the answers off.
 
 **Do not transmit on licensed paging frequencies.** Use only frequencies and modes you are authorized
 to transmit on, and verify the frequency before choosing **Transmit**.
-Pager TX is blocked on **148.5875 MHz**. Pager RX can still listen there.
+Pager TX is blocked on **148.5875 MHz** and **148.9875 MHz**. Pager RX can still listen on both frequencies.
 
 On a build with Pager TX, select any channel that allows transmission and open **8 Custom Tools → 3 Pager TX**.
 Sending interrupts reception and returns the radio to its selected channel afterward. A trunked channel reacquires
@@ -277,10 +277,11 @@ advertised channel number while the band plan is unknown. A signal dropout keeps
 different site. Friendly site labels require a custom-prepared codeplug until the official Codeplug Editor
 adds support for the site label field. Roam shows the label alongside the RFSS and Site ID when the configured
 network and site IDs match. **Site history** shows the last six site visits, newest
-first. The list records sites the radio acquired for listening. Turn Receive only off or leave the tool to restore
-the previous channel. Starting Roam again clears both lists.
+first. The list records sites the radio acquired for listening. Return to Home to see the active P25T layout with a
+**Roam** indicator. The display shows scanning or reacquisition until a site is available. Open **P25T Roam**
+again and turn **Receive only** off to restore the previous channel. Starting Roam again clears both lists.
 
-With **All talkgroups** selected, press **#** in P25T Roam to hold the current or last-heard talkgroup.
+With **All talkgroups** selected, press **#** on Home or in P25T Roam to hold the current or last-heard talkgroup.
 The **HOLD** row shows its name or numeric ID. Press **#** again or select the row to release the hold.
 The hold follows you across site changes and clears when you stop Roam.
 
@@ -291,6 +292,8 @@ registration. A call grant can be missed during a neighbor check.
 
 ![P25T Roam showing the current RFSS and Site ID](../ux/screens/240x320i10x5/p25_roam.png)
 
+![Call Focus Home display while P25T Roam follows a site](../ux/screens/240x320i10x5/p25_roam_home.png)
+
 ## Signal Finder
 
 On builds with Signal Finder, open **Custom Tools > Signal Finder** to find out what is on the air across a range of
@@ -300,8 +303,7 @@ only receives while Signal Finder is in use.
 1. Choose a **Scan source**. **Manual range** sweeps from **Start frequency** to **End frequency** in the selected
    **Step** (6.25, 12.5 or 25 kHz). A preset sweeps a published list instead: **NSW Preset** and **VIC Preset**
    for the NSW and Victorian public safety P25 control channels, **UHF CB (AU)** for the 80 Australian UHF CB
-   channels. Choosing a preset also sets
-   the modes it is meant for.
+   channels. Choosing a preset also sets the modes it is meant for.
 2. Turn each mode on or off. A mode this radio can't receive shows **Not on this radio**.
 3. Select **RX-only scan** to start. **Scanning frequency** and **Frequencies checked** show the progress.
 

@@ -420,9 +420,12 @@ The rate appears after one second on the control channel and disappears while th
 The expanded layouts use your current color theme. Large text, dual watch, and the transmit and request screens
 keep their regular layouts.
 For a dispatch patch or multiselect on Phase 1 or supported Phase 2 voice channels, stay on your usual talkgroup.
-When the system announces your talkgroup as a member, the radio can also receive calls to the combined group
-(supergroup). You can leave **Follow every group of the system** off. PTT still requests your selected talkgroup.
-If you join after an announcement, you may miss calls until the system repeats the announcement.
+When the system announces your talkgroup or one in the channel's RX group list as a member, the radio can also
+receive calls to the combined group (supergroup). The radio remembers up to eight member-to-supergroup mappings;
+when that cache is full, a new mapping replaces the oldest refreshed mapping. You can leave **Follow every group
+of the system** off. PTT still requests your selected talkgroup. If you join after an announcement, you may miss
+calls until the system repeats the announcement. A directly selected supergroup, or **Follow every group of the
+system**, can receive Motorola patch grants without waiting for a membership announcement.
 
 Control-channel acquisition accepts both ordinary status broadcasts and explicit multi-block network/site status.
 The configured system identity still has to match; receive-only operation never registers with the system.

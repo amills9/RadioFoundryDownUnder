@@ -75,19 +75,30 @@ Measured with `tools/du_fit.sh` and Arm GCC 15.2:
 | AT-D578UV / D578UVA | Not yet | Out of RAM by 8.5 / 6.7 KB | To be decided |
 | DM-32UV and other C-SKY radios | Not measured | | |
 
-### 4. System Stats on the GD32 and AT32 radios
-
-System Stats didn't build on these platforms because FreeRTOS's idle task handle wasn't enabled there.
-
-| Files |
-|---|
-| `platform/gd32f30x/FreeRTOSConfig.h`, `platform/at32f43x/FreeRTOSConfig.h` |
-
 ## Staying up to date
 
-Sync this fork with Down Under (**Sync fork** on GitHub, or merge `upstream/downunder` in GitHub Desktop), commit your
-own changes first, then run `git submodule update --init`. Changes from Down Under that touch the files above may need
-merging by hand.
+While Down Under's author is away, this fork is where Down Under work happens. He will merge it, and RadioFoundry's
+updates, when he returns. Until then:
+
+- Merge Down Under's `downunder` branch in with a real merge (not a copy), so the history shows which of his commits
+  this fork has.
+- Leave RadioFoundry's updates to him, unless a change here depends on one.
+- Add a dated line to the log below for each merge or release.
+
+## Versions
+
+Releases from this fork use the Down Under version they're built on, with `-amills9.N` added: `v0.5.13-amills9.1`
+is the first build on Down Under 0.5.13, `v0.5.13-amills9.2` the next, and the count starts again at `.1` on the next
+Down Under version. The release workflow publishes them as pre-releases, so the Web Flasher's version list keeps
+showing Down Under's own releases. Install them with **Use my own firmware build**.
+
+## Log
+
+| Date | What |
+|---|---|
+| 2026-12-22 | Signal Finder, the one switch for every radio, and Pager TX without the bench diagnostics |
+| 2026-12-23 | Merged Down Under up to `a27cd84` (VIC preset, DM-32UV YSF image, release workflow, flasher updates). Signal Finder gained the VIC preset |
+| 2026-12-24 | Merged Down Under `v0.5.13-dev1` (P25T Home layouts during Roam, CLI manifests). Added `-amills9.N` release tags. Releases add Signal Finder to the DM-32UV and RT3S images and a DM-1701 image with every Custom Tool. Task stacks sized for every Custom Tool on the DM-1701, MD-UV380 and MD-9600 (the stack check found the radio task short), and `tools/du_fit.sh` now runs the stack check |
 
 ## Reporting problems
 

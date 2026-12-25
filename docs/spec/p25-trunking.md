@@ -29,6 +29,10 @@ next follower when it reacquires the same site. Roam keeps learned entries while
 the list after it confirms a different RFSS or Site ID. Starting a new session clears both lists. An optional codeplug RX group list
 restricts grant following to its group contacts with valid 16-bit P25 talkgroup IDs.
 
+Roam remains active when the operator leaves its menu. Home uses the existing P25T display with the
+Roam indicator. Site identity, control frequency, and control signaling rate are shown only while the
+follower has acquired a site. The original channel remains selected and returns to Home when Roam stops.
+
 Talkgroup Hold adds a session-only receive filter while following all talkgroups. The context key toggles the
 current or most recently played group. The follower accepts only grants for that group while held and skips
 encrypted calls. Releasing the hold restores the configured all-talkgroup selection. The filter affects only
@@ -173,8 +177,8 @@ broadcasts) through the identifier table. A channel with no inbound frequency is
 
 ## 4. The follower
 
-`p25_follow_t`, 452 bytes on an Arm target (332 without the transmit side's state, which is always compiled in with
-the switch), placed by the caller. Flash: about 3.7 KB for the follower and the
+`p25_follow_t` has a 576-byte budget before optional discovery and rate counters, checked at compile time. The
+caller places the follower's memory. Flash: about 3.7 KB for the original follower and the
 messages, 0.8 KB for the receive side's trunking units (the trellis decoder among them). Pure: time comes in as a
 millisecond tick on every call, retunes go out through `p25_follow_hooks_t.tune`. All calls come from one task (or
 one lock).
@@ -199,11 +203,15 @@ A candidate without a frequency (a channel number whose identifier is not known 
 system ID set to any, the first block decoded on a candidate of the right NAC holds it. RFSS status names the
 system but not the WACN: it settles a candidate only when the WACN is any.
 
-**Group regrouping (TIA-102.AABH, sections 2 through 6 and Annex A).** The follower tracks one
-supergroup for the selected talkgroup. It learns membership from CRC-verified MFID `0x90` add/delete commands
+**Group regrouping (TIA-102.AABH, sections 2 through 6 and Annex A).** The follower tracks up to eight
+member-to-supergroup mappings for the selected talkgroup and its RX group list. A manual receive hold selects
+that member instead. A full cache replaces the least recently refreshed mapping. Each mapping expires independently.
+The follower learns membership from CRC-verified MFID `0x90` add/delete commands
 or an MFID `0xA4` group-targeted regroup command with a nonzero sequence number. It follows MFID `0x90`
 grants (including single-block AMBTC with both CRCs valid) and updates, or ordinary group grants and updates
-for the learned supergroup. MFID `0x90` group user link control identifies the group and source on late entry.
+for learned supergroups. Directly selected supergroups and follow-every-group channels also accept Motorola grants
+without a prior membership announcement, using the same group filter as ordinary grants. Both entries of a grant
+update are considered. MFID `0x90` group user link control identifies the group and source on late entry.
 Two-slot grants use the same membership and the assigned slot on receivers that support
 [Phase 2](p25-phase2.md). A protected regroup call stays muted. Affiliation stays on the selected talkgroup.
 PTT still requests the selected talkgroup. That matches an MFID `0xA4` patch (AABH 2.3.1), but in an MFID

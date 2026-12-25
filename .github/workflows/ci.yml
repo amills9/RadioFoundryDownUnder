@@ -133,7 +133,8 @@ jobs:
     name: firmware (${{ matrix.name }})
     if: (github.server_url != 'https://github.com' || vars.RFOUNDRY_CI_GITHUB == 'true')
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Default, maximal and receiver-tools each compile and run the static stack check on every board.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

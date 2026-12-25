@@ -18,6 +18,8 @@ MCU_DEFS   += $(MDUV380_DEFS)
 # Leave an explicit bench override in MDUV380_DEFS in force.
 MCU_DEFS   += $(if $(filter -DSTART_TASK_STACK=%,$(MDUV380_DEFS)),,-DSTART_TASK_STACK=680)
 MCU_DEFS   += $(if $(filter -DUI_TASK_STACK_WORDS=%,$(MDUV380_DEFS)),,-DUI_TASK_STACK_WORDS=580)
+# Every Custom Tool (CONFIG_DU_TOOLS=y) needs a 2856-byte radio chain plus 336 bytes of overhead and margin.
+MCU_DEFS   += $(if $(filter -DRADIO_TASK_STACK=%,$(MDUV380_DEFS)),,-DRADIO_TASK_STACK=798)
 
 BOARD_DIRS := boards/mduv380 boards/uv380_family platform/cortexm/hrc platform/stm32f4/hrc platform/stm32f4/spi_flash platform/stm32f4/fsmc_keypad \
 	drivers/rf/at1846s drivers/rf/subaudio drivers/modem/hrc6000 drivers/modem/hrc_common drivers/display/st7735 \

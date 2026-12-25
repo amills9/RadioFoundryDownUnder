@@ -4042,7 +4042,7 @@ msgctxt "CUSTOM_PAGER_RX_LABEL"
 msgid "Pager RX"
 msgstr "Pager RX"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ROAM_TITLE"
 msgid "P25T Roam"
 msgstr "Itinérance P25T"
@@ -4127,7 +4127,7 @@ msgctxt "DISC_FAILED"
 msgid "Failed"
 msgstr "Échec"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "Scan en cours"
@@ -4509,8 +4509,8 @@ msgstr "Non envoyé"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_DENIED_FREQ"
-msgid "Pager TX blocked on 148.5875 MHz"
-msgstr "Émission pager bloquée sur 148.5875 MHz"
+msgid "Pager TX blocked here"
+msgstr "Émission pager bloquée ici"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TX_TOAST_INCOMPLETE"
@@ -6118,6 +6118,11 @@ msgid "Tracking stopped"
 msgstr "Suivi arrêté"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_HUNT"
+msgid "Finding system"
+msgstr "Recherche système"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_REPEAT"
 msgid "RPT"
 msgstr "REL"
@@ -6143,6 +6148,11 @@ msgid "NO TX"
 msgstr "NO TX"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_ROAM"
+msgid "Roam"
+msgstr "Roam"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"
 msgid "DUAL"
 msgstr "DUAL"
@@ -6156,11 +6166,6 @@ msgstr "SCAN"
 msgctxt "TOP_CHIP_ROAM"
 msgid "ROAM"
 msgstr "RMNG"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_STATE_P25T_HUNT"
-msgid "Finding system"
-msgstr "Recherche système"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_WAIT"
@@ -6606,11 +6611,6 @@ msgstr "Verr"
 msgctxt "HOME_CHIP_ROAM_WEAK"
 msgid "Roam?"
 msgstr "Roam ?"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_CHIP_ROAM"
-msgid "Roam"
-msgstr "Roam"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_DMON"

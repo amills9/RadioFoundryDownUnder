@@ -24,6 +24,7 @@ the codec or break "keep the radio's codec" (tools/rfoundry).
 import argparse
 import hashlib
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -115,6 +116,7 @@ def main(argv=None):
     ap.add_argument("--bin", help="the built image (default build/<board>[-<variant>]/rfoundry_<board>.bin, or "
                     "rfoundry_<board>_install.bin for a board with a BL2)")
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"))
+    ap.add_argument("--asset-stem", help="filename stem shared by the .bin and .json release assets")
     ap.add_argument("--git", help="full commit hash (default: git rev-parse HEAD)")
     ap.add_argument("--features", help="feature list (default: make print-config)")
     ap.add_argument("--toolchain", help="compiler version line (default: the board's compiler --version)")
@@ -124,6 +126,8 @@ def main(argv=None):
     ap.add_argument("--sign-downgrade", action="store_true", help="the signed image may replace a newer build (a "
                     "rollback release)")
     args = ap.parse_args(argv)
+    if args.asset_stem is not None and not re.fullmatch(r"[a-zA-Z0-9_-]+", args.asset_stem):
+        ap.error("--asset-stem must contain only letters, digits, underscores, and hyphens")
 
     try:
         board = boards.get(args.board)
@@ -158,8 +162,8 @@ def main(argv=None):
     # variant and build option images carry them in their names; the full default build keeps the plain names rfoundry
     # fetches
     name_id = board.release_id(options, variant)
-    bin_name = mf.image_name(name_id, args.version)
-    json_name = mf.image_name(name_id, args.version, "json")
+    bin_name = args.asset_stem + ".bin" if args.asset_stem else mf.image_name(name_id, args.version)
+    json_name = args.asset_stem + ".json" if args.asset_stem else mf.image_name(name_id, args.version, "json")
     try:
         man = mf.generate(board, image, args.version, commit, feats, tc, file_name=bin_name)
     except mf.ManifestError as e:

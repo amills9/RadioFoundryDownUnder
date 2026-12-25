@@ -1614,9 +1614,19 @@ static void changed(void)
 #if CONFIG_P25_DISCOVERY
 static void sim_roaming(bool on)
 {
+	if (on || view.p25_roaming) {
+		view.p25 = (radio_p25_view_t){0};
+		view.p25_hold_available = false;
+		view.p25_hold_tg = view.p25_recent_tg = 0;
+#if CONFIG_P25_HOME_LAYOUTS
+		view.p25_last.ended_ms = view.p25_last.dst = 0;
+#endif
+		view.state = RS_IDLE;
+	}
 	if (on)
 		view.p25_neighbor_count = view.p25_roam_history_count = 0;
 	view.p25_roaming = on;
+	changed();
 }
 static void sim_discovery_listening(bool on)
 {
@@ -4391,6 +4401,12 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 #endif
 #if CONFIG_P25_DISCOVERY
+	if (strcmp(t, "p25roamlost") == 0 && view.p25_roaming) {
+		disc_sim.scanning = true;
+		sim_discovery_listening(false);
+		advance(100);
+		return true;
+	}
 	if (strcmp(t, "p25neighbors") == 0) {
 		view.p25_neighbor_count = P25_FOLLOW_LEARN;
 		for (uint8_t i = 0; i < P25_FOLLOW_LEARN; i++)
@@ -4401,8 +4417,8 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 #endif
 	if (strcmp(t, "p25site") == 0) {
-		unsigned nac, rfss, site, wacn = UINT32_MAX, sysid = UINT16_MAX;
-		if (!arg || sscanf(arg, "%x,%u,%u,%x,%x", &nac, &rfss, &site, &wacn, &sysid) < 3 ||
+		unsigned nac, rfss, site, wacn = UINT32_MAX, sysid = UINT16_MAX, hz = 0;
+		if (!arg || sscanf(arg, "%x,%u,%u,%x,%x,%u", &nac, &rfss, &site, &wacn, &sysid, &hz) < 3 ||
 		    nac > 0xFFF || rfss > 255 || site > 255)
 			return false;
 		view.p25.rx_nac = P25_NAC_ANY;
@@ -4415,14 +4431,18 @@ static bool run_token(char *t, char *err, size_t len)
 #endif
 #if CONFIG_P25_DISCOVERY
 		if (view.p25_roaming) {
+			if (wacn != UINT32_MAX) {
+				view.p25_roam_wacn = wacn;
+				view.p25_roam_sysid = (uint16_t)sysid;
+			}
 			disc_sim.scanning = false;
-			view.p25_control_hz = disc_sim.start;
+			view.p25_control_hz = hz ? hz : disc_sim.start;
 			memmove(&view.p25_roam_history[1], view.p25_roam_history,
 			        (RADIO_P25_ROAM_HISTORY - 1u) * sizeof view.p25_roam_history[0]);
-			view.p25_roam_history[0] = (p25_roam_site_t){ .hz = disc_sim.start, .rfss = rfss, .site = site };
+			view.p25_roam_history[0] = (p25_roam_site_t){ .hz = view.p25_control_hz, .rfss = rfss, .site = site };
 			if (view.p25_roam_history_count < RADIO_P25_ROAM_HISTORY)
 				view.p25_roam_history_count++;
-			view.p25_neighbors[0] = (p25_roam_site_t){ .hz = disc_sim.start + 12500u, .rfss = rfss, .site = site + 1u };
+			view.p25_neighbors[0] = (p25_roam_site_t){ .hz = view.p25_control_hz + 12500u, .rfss = rfss, .site = site + 1u };
 			view.p25_neighbor_count = 1;
 			sim_discovery_listening(true);
 		}
@@ -4438,9 +4458,14 @@ static bool run_token(char *t, char *err, size_t len)
 			snprintf(err, len, "bad %s", t);
 			return false;
 		}
-		view.ch.mode = RADIO_MODE_P25;
-		view.ch.kind = CODEPLUG_KIND_P25_TRUNK;
-		view.ch.rx_only = true;
+#if CONFIG_P25_DISCOVERY
+		if (!view.p25_roaming)
+#endif
+		{
+			view.ch.mode = RADIO_MODE_P25;
+			view.ch.kind = CODEPLUG_KIND_P25_TRUNK;
+			view.ch.rx_only = true;
+		}
 		view.p25.flags = RADIO_P25_ON | (tx ? RADIO_P25_TRUNK_TX : 0);
 		view.p25.trunk = (uint8_t)st;
 		view.p25_hold_available = true;
@@ -4461,7 +4486,11 @@ static bool run_token(char *t, char *err, size_t len)
 #endif
 	if (strcmp(t, "p25rxend") == 0) {
 #if CONFIG_P25_HOME_LAYOUTS
-		if (view.ch.kind == CODEPLUG_KIND_P25_TRUNK && (view.p25.flags & RADIO_P25_PLAYED)) {
+		if ((view.ch.kind == CODEPLUG_KIND_P25_TRUNK
+#if CONFIG_P25_DISCOVERY
+		     || view.p25_roaming
+#endif
+		    ) && (view.p25.flags & RADIO_P25_PLAYED)) {
 			view.p25_last.src = view.p25.src;
 			view.p25_last.dst = view.p25.dst;
 			view.p25_last.ended_ms = now_ms;

@@ -23,6 +23,7 @@ AGENTS.md the owner has uncommitted edits to it; fix after those land
 build_radiofoundry_dm32uv.sh selects the fork's handheld release build
 build_radiofoundry_rt3s.sh selects the fork's alternative handheld build
 downunder_overview.md describes the fork's supported builds and how to use them
+FORK.md lists which radios fit every Down Under tool and what each turns off to make room
 
 # Owned by the workflows work in this pull request: fix there.
 .github/ISSUE_TEMPLATE/radio_request.yml the request form's placeholder example

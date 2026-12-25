@@ -20,8 +20,8 @@ reception have not been validated on a physical radio.
 
 ## On-radio Pager TX
 
-The firmware explicitly denies Pager TX at 148.5875 MHz before retuning. Raw-air bench transmit
-is also blocked at this frequency because it can carry unlabelled POCSAG symbols. Pager RX remains available.
+The firmware explicitly denies Pager TX at 148.5875 MHz and 148.9875 MHz before retuning. Raw-air bench transmit
+is also blocked at these frequencies because it can carry unlabelled POCSAG symbols. Pager RX remains available.
 
 `CONFIG_PAGER_TX=y` brings in the raw air sessions (`CONFIG_AIR_RAW`) without the rest of `CONFIG_BENCH_DIAG`, so it needs `CONFIG_DEBUGLINK=y`, an air-framed mode (P25, NXDN or YSF) and a provider that fits the continuous two-level profile. `CONFIG_DU_TOOLS=y` turns it on where those are present.
 Custom Tools > Pager TX composes one page for a decimal RIC, function 3, and up to 40 printable ASCII characters.

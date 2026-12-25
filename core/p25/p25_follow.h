@@ -221,6 +221,14 @@ typedef struct {
 	uint16_t reg_sysid;
 } p25_follow_acc_t;
 
+// A bounded receive-only membership cache; independent patches expire independently.
+#define P25_FOLLOW_REGROUPS 8
+typedef struct {
+	uint32_t refreshed;
+	uint16_t member, supergroup;
+	uint8_t opts;		// A4 options including SSN, zero for MFID 90
+} p25_follow_regroup_t;
+
 typedef struct {
 	const p25_follow_cfg_t *cfg;		// the caller's, kept until p25_follow_end
 	const p25_follow_hooks_t *hooks;
@@ -233,8 +241,7 @@ typedef struct {
 	uint32_t t_hold;	// the talk group hold began
 	uint32_t t_left;	// left a call on its terminator
 	uint32_t backoff;	// ms
-	uint32_t t_regroup;	// last announcement or return to control
-	uint16_t supergroup;	// receive only, for cfg->talk_group
+	p25_follow_regroup_t regroups[P25_FOLLOW_REGROUPS];
 	uint16_t hold_tg, left_tg, left_ch;
 	uint16_t learn[P25_FOLLOW_LEARN];
 	uint8_t nlearn;
@@ -247,7 +254,6 @@ typedef struct {
 	uint8_t probe_good;	// the last verified neighbor, or UINT8_MAX
 #endif
 	uint8_t phase;		// in a hunt: dwell, identity wait, backoff
-	uint8_t regroup_opts;	// A4 options including SSN, zero for MFID 90
 	bool left_wrong : 1;
 	bool left_enc : 1;		// left_ch / left_tg is an encrypted call skipped
 	bool tuning : 1;		// a tune was asked: units are of the old channel until p25_follow_retuned

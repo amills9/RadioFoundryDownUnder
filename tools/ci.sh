@@ -5,7 +5,7 @@
 # The release gate: everything CI runs, in one script (docs/testing/README.md).
 #
 #   tools/ci.sh                 host tests, Python checks, every board with its feature matrix, license checks
-#   tools/ci.sh --quick         the same with only each board's default and maximal builds (no matrix)
+#   tools/ci.sh --quick         default, maximal and receiver-tools builds (no feature-off matrix)
 #   tools/ci.sh --board dm1701  one board only (or a comma separated list: --board dm1701,md380); an unknown id fails
 #   tools/ci.sh --toolchain arm every board whose platform builds with that toolchain (platform.toml [toolchain] id,
 #                               or a comma separated list), from the registry; what each CI firmware job runs
@@ -70,8 +70,8 @@
 #
 # Build trees: build/ci/<board>-<config>/ (logs next to them). The exit status is 0 only when nothing failed.
 set -u
-# Switches the maximal configuration leaves off on every board: bench diagnostics, never in a release
-MAXIMAL_SKIP="BENCH_DIAG PAGER_TX WATERFALL ACARS DEBUGLINK_DMRIP"
+# Bench diagnostics stay out of maximal; receiver tools have their own checked profile below.
+MAXIMAL_SKIP="BENCH_DIAG PAGER_TX WATERFALL ACARS DEBUGLINK_DMRIP POCSAG PAGER_TRIGGER P25_DISCOVERY SYSTEM_STATS SMARTSCAN"
 cd "$(dirname "$0")/.." || exit 2
 
 QUICK=0
@@ -500,7 +500,7 @@ build() {
 		bad "$b $name: warnings ($*; see $log)"
 	fi
 	# the static stack check (docs/dev/stack-check.md) on the default and the maximal configuration
-	if [ "$name" = default ] || [ "$name" = maximal ]; then
+	if [ "$name" = default ] || [ "$name" = maximal ] || [ "$name" = receiver-tools ]; then
 		if make -s BOARD="$b" BUILD="$dir" "$@" stack-check > "$dir.stack.log" 2>&1; then
 			ok "$b $name: $(grep -E '^stack check .*: every task fits' "$dir.stack.log" | sed 's/^stack check [^:]*: //')"
 		else
@@ -590,6 +590,7 @@ for bm in boards/*/board.mk boards/*/; do
 	features=$(make -s BOARD="$b" print-config 2>/dev/null)
 	all_on=""
 	unsupported=" $(make -s BOARD="$b" print-unsupported 2>/dev/null) $(make -s BOARD="$b" print-not-written 2>/dev/null)"
+	board_unsupported="$unsupported"
 	unsupported="$unsupported $(make -s BOARD="$b" print-maximal-skip 2>/dev/null) $MAXIMAL_SKIP "
 	required=" $(make -s BOARD="$b" print-required 2>/dev/null) "
 	for kv in $features; do
@@ -607,6 +608,7 @@ for bm in boards/*/board.mk boards/*/; do
 	# A switch whose parent is left out (everything that needs DMR on a board where DMR isn't written) is left out too:
 	# config/features.mk's checks name one such switch per pass, until the set passes them
 	maximal_vars=$(make -s BOARD="$b" print-maximal-vars 2>/dev/null)
+	maximal_vars="$maximal_vars CONFIG_POCSAG=n CONFIG_PAGER_TRIGGER=n CONFIG_P25_DISCOVERY=n CONFIG_SYSTEM_STATS=n CONFIG_SMARTSCAN=n"
 	dropped=""
 	# shellcheck disable=SC2086
 	while err=$(make -s BOARD="$b" $all_on $maximal_vars print-config 2>&1 >/dev/null); [ -n "$err" ]; do
@@ -620,6 +622,33 @@ for bm in boards/*/board.mk boards/*/; do
 	# Maximal with --quick too: its flash and the stack check's deepest chains are where a pull request runs out first
 	# shellcheck disable=SC2086
 	build "$b" maximal $all_on $maximal_vars
+	# The receiver tools and the network-heavy maximal profile do not fit together on the smallest radios.
+	# Check both profiles rather than leaving the new tools unbuilt or weakening the linker limits.
+	tools_vars=""
+	tools_air=""
+	case " $board_unsupported " in *" P25 "*)
+		case " $board_unsupported " in *" NXDN "*) ;; *) tools_air="CONFIG_NXDN=y" ;; esac ;;
+	*) tools_air="CONFIG_P25=y" ;;
+	esac
+	tools_limits="$board_unsupported $(make -s BOARD="$b" print-maximal-skip 2>/dev/null)"
+	if [ -n "$tools_air" ]; then
+		case " $board_unsupported " in *" POCSAG "*) ;; *)
+			tools_vars="$tools_vars CONFIG_POCSAG=y"
+			case " $board_unsupported " in *" PAGER_TRIGGER "*) ;; *) tools_vars="$tools_vars CONFIG_PAGER_TRIGGER=y" ;; esac ;;
+		esac
+	fi
+	case " $tools_limits " in *" P25_TRUNK "*|*" P25 "*|*" P25_DISCOVERY "*) ;; *)
+		tools_vars="$tools_vars CONFIG_P25=y CONFIG_P25_TRUNK=y CONFIG_P25_DISCOVERY=y" ;;
+	esac
+	case " $board_unsupported " in *" SYSTEM_STATS "*) ;; *) tools_vars="$tools_vars CONFIG_SYSTEM_STATS=y" ;; esac
+	case " $board_unsupported " in *" SCAN "*|*" SMARTSCAN "*) ;; *) tools_vars="$tools_vars CONFIG_SCAN=y CONFIG_SMARTSCAN=y" ;; esac
+	if [ -n "$tools_vars" ]; then
+		# No packet gateway, satellite tracker or hotspot in the receiver-tools profile. Defaults and maximal
+		# still cover them. Keep codeplug editing so the roaming RX-list picker is checked on radios with a UI.
+		# shellcheck disable=SC2086
+		build "$b" receiver-tools CONFIG_NXDN=n CONFIG_YSF=n $tools_air $tools_vars CONFIG_DMR_IP_GATEWAY=n CONFIG_NET_PPP=n CONFIG_USB_NETWORK=n \
+			CONFIG_NET_USRP=n CONFIG_HOTSPOT=n CONFIG_SFR=n CONFIG_APRS=n CONFIG_SATELLITE_TLE=n
+	fi
 done
 # Each platform's flash stubs (platform.toml stubs), once, when any board on the platform was built: one image serves
 # every board on it. Built with that platform's compiler (the first board's print-cc), then the stub's own check target

@@ -7145,7 +7145,10 @@ static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discover
 static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
 static disc_source_t roam_source = DISC_SOURCE_NSW;
 enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_HOLD, ROAM_GROUP, ROAM_ROWS };
-static uint16_t p25_roam_count(void) { return CONFIG_DMR ? ROAM_ROWS : ROAM_GROUP; }
+static uint16_t p25_roam_count(void)
+{
+	return CONFIG_DMR && CONFIG_CHANNEL_LIST && CONFIG_CHANNEL_EDIT ? ROAM_ROWS : ROAM_GROUP;
+}
 
 static void roam_site_text(sbuf_t *b, uint8_t rfss, uint8_t site, const char *name)
 {
@@ -7211,7 +7214,7 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		else
 			str_copy(it->value, sizeof it->value, TR(VALUE_OFF, "Off"));
 		break;
-#if CONFIG_DMR
+#if CONFIG_DMR && CONFIG_CHANNEL_LIST && CONFIG_CHANNEL_EDIT
 	case ROAM_GROUP: {
 		listen_list_t list;
 		if (!roam_rx_group)
@@ -7298,12 +7301,12 @@ static void p25_roam_select(uint16_t i, bool hold)
 		if (ui_view()->p25_roaming) radio_req_discovery(0, 0);
 		else if (!receiver_in_use()) {
 			uint16_t group = 0;
-#if CONFIG_DMR
+#if CONFIG_DMR && CONFIG_CHANNEL_LIST && CONFIG_CHANNEL_EDIT
 			group = roam_rx_group;
 #endif
 			radio_req_p25_roam(discovery_source_start(roam_source, roam_start), roam_end, group);
 		}
-#if CONFIG_DMR
+#if CONFIG_DMR && CONFIG_CHANNEL_LIST && CONFIG_CHANNEL_EDIT
 	} else if (i == ROAM_GROUP && !ui_view()->p25_roaming) {
 		ui_push(SCR_CHPICK, CHPICK_ROAM_RX_GROUP);
 #endif
@@ -7542,7 +7545,7 @@ static const ui_scr_def_t p25_roam_history_screen = {
 };
 static const ui_scr_def_t p25_roam_screen = {
 	.name = "p25-roam", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP, .prefix = TRN(ROAM_TITLE, "P25T Roam"),
-	.count = p25_roam_count, .item = p25_roam_item, .select = p25_roam_select, .key = disc_key, .enter = disc_enter, .leave = disc_leave,
+	.count = p25_roam_count, .item = p25_roam_item, .select = p25_roam_select, .key = disc_key, .enter = disc_enter,
 };
 static const ui_scr_def_t disc_screen = {
 	.name = "p25-discovery", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP, .prefix = TRN(DISC_TITLE, "P25 Site Finder"),
@@ -8152,7 +8155,7 @@ static void pager_tx_item(uint16_t row, ui_item_t *it)
 		static const tr_id_t statuses[] = { TRN(PAGER_TX_STATUS_IDLE, "Ready"),
 			TRN(PAGER_TX_STATUS_SENDING, "Sending"), TRN(PAGER_TX_STATUS_SENT, "Transmitted"),
 			TRN(PAGER_TX_STATUS_FAILED, "Not sent"),
-			TRN(PAGER_TX_TOAST_DENIED_FREQ, "Pager TX blocked on 148.5875 MHz") };
+			TRN(PAGER_TX_TOAST_DENIED_FREQ, "Pager TX blocked here") };
 		sb_str(&b, tr(statuses[ui_view()->pager_tx]));
 		break;
 	}
@@ -8177,8 +8180,8 @@ static void pager_tx_select(uint16_t row, bool hold)
 	} else if (row == PT_POWER && board.power_count > 1) {
 		pager_tx_settings.power = (uint8_t)((pager_tx_settings.power + 1u) % board.power_count);
 	} else if (row == PT_SEND) {
-		if (pager_tx_settings.hz == POCSAG_TX_DENIED_HZ) {
-			ui_toast(TR(PAGER_TX_TOAST_DENIED_FREQ, "Pager TX blocked on 148.5875 MHz"));
+		if (pocsag_tx_frequency_denied(pager_tx_settings.hz)) {
+			ui_toast(TR(PAGER_TX_TOAST_DENIED_FREQ, "Pager TX blocked here"));
 			return;
 		}
 		uint32_t ric = 0;

@@ -3,7 +3,7 @@
 # Copyright (c) 2026 The RadioFoundry Authors
 #
 # Down Under's tools on every radio: builds each board with CONFIG_DU_TOOLS=y and reports whether the image fits, how
-# full it is, and which tools ended up on (docs/build-config.md, Down Under tools). A board's DU_MAKE_ROOM
+# full it is, whether every task's stack fits (make stack-check), and which tools ended up on (docs/build-config.md, Down Under tools). A board's DU_MAKE_ROOM
 # (boards/<board>/config.mk) is what it gives up to fit.
 #
 #   tools/du_fit.sh                      every board whose toolchain this machine has
@@ -67,10 +67,11 @@ for b in $boards; do
 	log="build/du-$b.log"
 	mkdir -p build
 	# shellcheck disable=SC2086
-	make -j"$JOBS" BOARD="$b" BUILD="$out" CONFIG_DU_TOOLS=y $extra >"$log" 2>&1
+	make -j"$JOBS" BOARD="$b" BUILD="$out" CONFIG_DU_TOOLS=y $extra all stack-check >"$log" 2>&1
 	rc=$?
 	mem=$(grep -E '^ +(FLASH|RAM|APP|ROM|SRAM)[A-Z_]*:' "$log" | awk '{print $1 $(NF)}' | tr '\n' ' ')
 	over=$(grep -o "region .* overflowed by [0-9]* bytes" "$log" | head -n 2 | tr '\n' ' ')
+	stacks=$(grep -o "^stack check [a-z0-9_]*: .*" "$log" | tail -n 1 | sed 's/^stack check [a-z0-9_]*: //')
 	on=""
 	if [ -f "$out/flags" ]; then
 		for t in $TOOLS; do
@@ -83,7 +84,7 @@ for b in $boards; do
 		[ -n "${KEEP:-}" ] || rm -rf "$out"
 	else
 		status=1
-		printf '%-10s %-6s %-26s %s\n' "$b" NO "${over:-$mem}" "see $log"
+		printf '%-10s %-6s %-26s %s\n' "$b" NO "${over:-$mem}" "${stacks:+stacks: $stacks; }see $log"
 	fi
 done
 exit $status
