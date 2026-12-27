@@ -54,3 +54,7 @@ MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH CJK_GLYPHS LANG_FR LANG_DEFAULT_FR
 # The receiver-tools profile checks the optional receiver tools separately, and language support stays selectable.
 # the RF driver reports a synthesizer without lock (fd6818_lock_lost): the lock watch, with RX_EXT
 BOARD_SYNTH_LOCK := y
+
+# Down Under's tools (CONFIG_DU_TOOLS=y, config/features.mk): YSF goes to make room for every tool, as the Down Under
+# release build has done (README.md, Building)
+DU_MAKE_ROOM += YSF		# YSF voice and its codec paths
