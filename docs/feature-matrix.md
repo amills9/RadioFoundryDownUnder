@@ -189,6 +189,7 @@ is `tools/bringup.py list --radio <id>`.
 | `pocsag` | off | off | off | off | off | off | off | off | off | off | off |
 | `pager_trigger` | off | off | off | off | off | off | off | off | off | off | off |
 | `p25_discovery` | off | off | off | off | off | off | off | off | off | off | off |
+| `signal_finder` | off | off | off | off | off | off | off | off | off | off | off |
 | `pager_tx` | off | off | off | off | off | off | off | off | off | off | off |
 | `waterfall` | off | off | off | off | off | off | off | off | off | off | off |
 | `acars` | off | off | off | off | off | off | off | off | off | off | off |
@@ -338,6 +339,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `ACARS` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `SYSTEM_STATS` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `SMARTSCAN` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `SIGNAL_FINDER` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | Voltage reading (board, no switch) | Battery | Battery | Battery | None | Battery | Battery | Supply | Battery | Supply | Battery | Battery |
 | Clock kept through power-off (board, no switch) | Yes | ? | Yes | ? | ? | ? | ? | ? | ? | No (only while on) | Yes |
 <!-- end generated -->

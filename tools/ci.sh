@@ -71,7 +71,7 @@
 # Build trees: build/ci/<board>-<config>/ (logs next to them). The exit status is 0 only when nothing failed.
 set -u
 # Bench diagnostics stay out of maximal; receiver tools have their own checked profile below.
-MAXIMAL_SKIP="BENCH_DIAG PAGER_TX WATERFALL ACARS DEBUGLINK_DMRIP POCSAG PAGER_TRIGGER P25_DISCOVERY SYSTEM_STATS SMARTSCAN"
+MAXIMAL_SKIP="BENCH_DIAG PAGER_TX WATERFALL ACARS DEBUGLINK_DMRIP POCSAG PAGER_TRIGGER P25_DISCOVERY SYSTEM_STATS SMARTSCAN SIGNAL_FINDER"
 cd "$(dirname "$0")/.." || exit 2
 
 QUICK=0
@@ -608,7 +608,7 @@ for bm in boards/*/board.mk boards/*/; do
 	# A switch whose parent is left out (everything that needs DMR on a board where DMR isn't written) is left out too:
 	# config/features.mk's checks name one such switch per pass, until the set passes them
 	maximal_vars=$(make -s BOARD="$b" print-maximal-vars 2>/dev/null)
-	maximal_vars="$maximal_vars CONFIG_POCSAG=n CONFIG_PAGER_TRIGGER=n CONFIG_P25_DISCOVERY=n CONFIG_SYSTEM_STATS=n CONFIG_SMARTSCAN=n"
+	maximal_vars="$maximal_vars CONFIG_POCSAG=n CONFIG_PAGER_TRIGGER=n CONFIG_P25_DISCOVERY=n CONFIG_SYSTEM_STATS=n CONFIG_SMARTSCAN=n CONFIG_SIGNAL_FINDER=n"
 	dropped=""
 	# shellcheck disable=SC2086
 	while err=$(make -s BOARD="$b" $all_on $maximal_vars print-config 2>&1 >/dev/null); [ -n "$err" ]; do
