@@ -1031,6 +1031,15 @@ bool codeplug_channel(uint16_t number, channel_t *out)
 }
 
 // Channel tags (codeplug_tag.c): no tag area here; a copy keeps its kind in sim_edits already
+int codeplug_tag_params(uint16_t number, const channel_t *ch, uint8_t *buf, uint16_t cap)
+{
+	(void)number;
+	(void)ch;
+	(void)buf;
+	(void)cap;
+	return 0;
+}
+
 bool codeplug_tag_copy(uint16_t from, uint16_t to, const channel_t *ch)
 {
 	(void)from;

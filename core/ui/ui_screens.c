@@ -16,6 +16,7 @@
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
 #if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
 #include "p25/p25_codeplug.h"
+#include "codeplug/codeplug_tag.h"
 #endif
 #if CONFIG_SMARTSCAN
 #include "radio/scan.h"
@@ -315,6 +316,13 @@ static bool home_roaming(const radio_view_t *v)
 }
 
 #if CONFIG_P25_TRUNK
+static bool p25_receive_only(const radio_view_t *v)
+{
+	return home_roaming(v) || (v->ch.mode == RADIO_MODE_P25 && v->ch.kind == CODEPLUG_KIND_P25_TRUNK &&
+		v->p25.trunk != RADIO_P25_TRUNK_OFF &&
+		(!(v->p25.flags & RADIO_P25_TRUNK_TX) || v->p25.treg == P25_REG_BLOCKED));
+}
+
 static bool home_p25_locked(const radio_view_t *v)
 {
 #if CONFIG_P25_DISCOVERY
@@ -457,6 +465,15 @@ static bool strip_fits(const font_t *f, int lx, int rx, const char *word)
 }
 
 #if CONFIG_P25_TRUNK
+static int p25_rx_badge(const font_t *f, int x, int y, int right)
+{
+	int width = gfx_text_width(f, "RX") + (f->w >= 8 ? 8 : 6);
+	if (x + width > right)
+		return x;
+	bool mono = gfx_bpp() == 1;
+	return x + gfx_pill(f, x, y, f->h, "RX", mono ? 0 : 0xFFFF, mono ? 1 : RGB565(176, 0, 0));
+}
+
 static void __attribute__((noinline)) draw_p25_hold_strip(const font_t *f, int x, int y, int right, const char *name,
 							color_t hold_color, color_t name_color)
 {
@@ -665,11 +682,17 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		mw = "FM";
 #if CONFIG_P25_TRUNK
 	if (!titled && v->p25_hold_tg) {
+		if (p25_receive_only(v))
+			x = p25_rx_badge(f, x, ty, rx) + f->w / 2;
 		draw_p25_hold_strip(f, x, ty, rx, s->p25_hold_name, swarn, sfg);
 		return L->strip_h;
 	}
 #endif
 	int lx = gfx_text(f, x, ty, mw, sfg);
+#if CONFIG_P25_TRUNK
+	if (!titled && p25_receive_only(v))
+		lx = p25_rx_badge(f, lx + f->w / 2, ty, rx);
+#endif
 #if CONFIG_DUAL_WATCH
 	if (dual && strip_fits(f, lx, rx, TR(TOP_CHIP_DUAL, "DUAL")))
 		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_DUAL, "DUAL"), swarn);
@@ -1282,9 +1305,7 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 		   v->p25.trunk != RADIO_P25_TRUNK_OFF)) {
 		// What the follower does, and with the transmit side on, how far it is from talking: registering, the
 		// talk group once PTT can ask for it, a request's state
-		// A blocked system is listen only whatever the flag says: it reads as one, never as "Registering". Idle on
-		// the control channel, a system that can't transmit (blocked, or set to listen only) says "RX only", as a
-		// conventional RX-only channel does; a call still reads "Following TG n"
+		// A blocked system is receive-only regardless of the transmit flag.
 		bool txs = !home_roaming(v) && (v->p25.flags & RADIO_P25_TRUNK_TX) != 0 && v->p25.treg != P25_REG_BLOCKED;
 		// Before its identity is checked (nothing is sent until then), a system still reads as being found
 		arrow = !home_roaming(v);
@@ -1319,11 +1340,7 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && txs && v->p25.treg != P25_REG_NO_TX) {
 			sb_str(&b, "TG ");
 			sb_u32(&b, v->p25.talk, 1);
-		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && !txs) {
-			sb_str(&b, TR(WORD_RX_ONLY, "RX only"));
-			c = ui_col.warn;
 		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL) {
-			// the transmit side is on but this control channel has no inbound frequency
 			sb_str(&b, TR(HOME_STATE_P25T_CONTROL, "Control channel"));
 		} else if (v->p25.treq == P25_REQ_TALK) {
 			sb_str(&b, "TG ");
@@ -3043,10 +3060,18 @@ bool ui_p25_home_available(void)
 	return gfx_bpp() != 1 && gfx_width() >= 220 && gfx_height() >= 300;
 }
 
-static bool p25_home_layout_active(const radio_view_t *v, const ui_state_t *s)
+static bool p25_home_compact_available(void)
+{
+	// The RT3S trim can hide a pixel at the edges of the 160x128 panel.
+	return gfx_bpp() != 1 && gfx_width() >= 158 && gfx_width() <= 160 &&
+	       gfx_height() >= 126 && gfx_height() <= 128;
+}
+
+static bool p25_home_history_available(const radio_view_t *v, const ui_state_t *s)
 {
 	const radio_p25_view_t *p = &v->p25;
-	if (s->p25_home_layout == UI_P25_HOME_CLASSIC || s->large_text || s->entry || !ui_p25_home_available() ||
+	if (s->large_text || s->entry || (!ui_p25_home_available() && !p25_home_compact_available()) ||
+	    v->rx_off_band ||
 	    (!home_roaming(v) && (v->ch.kind != CODEPLUG_KIND_P25_TRUNK || p->trunk == RADIO_P25_TRUNK_OFF)) ||
 	    (v->state != RS_IDLE && v->state != RS_RX))
 		return false;
@@ -3123,6 +3148,31 @@ static void p25_home_site(const radio_view_t *v, int y, int width, color_t panel
 		p25_home_text(L->tiny, x + 5, y + 4, pitch - 9, i == 0 ? "NAC" : i == 1 ? "RFSS" : TR(HOME_P25_SITE_ID, "Site ID"), ui_col.dim);
 		gfx_text(L->medium, x + 6, y + L->tiny->h + 4, value, ui_col.fg);
 	}
+}
+
+static const char *p25_home_group_name(uint16_t tg, char fallback[9])
+{
+	const char *name = ui_p25_contact_name(tg, true);
+	if (*name)
+		return name;
+	sbuf_t b;
+	sb_init(&b, fallback, 9);
+	sb_str(&b, "TG ");
+	sb_u32(&b, tg, 1);
+	return fallback;
+}
+
+static const char *p25_home_history_name(const radio_view_t *v, uint16_t tg, char fallback[9])
+{
+	contact_t contact;
+	if (v->ch.kind == CODEPLUG_KIND_P25_TRUNK && !home_roaming(v) && v->channel_number &&
+	    codeplug_contact(v->ch.contact, &contact) && contact.type == CONTACT_GROUP && contact.id == tg) {
+		uint8_t params[CODEPLUG_TAG_HEAD_MAX + 1];
+		int len = codeplug_tag_params(v->channel_number, &v->ch, params, 1);
+		if (len >= 0 && (len == 0 || !(params[0] & P25_TCH_FOLLOW_ALL)) && v->ch.name[0])
+			return v->ch.name;
+	}
+	return p25_home_group_name(tg, fallback);
 }
 
 static void __attribute__((noinline)) p25_home_call(const radio_view_t *v, const ui_state_t *s, int y, int height,
@@ -3218,6 +3268,8 @@ static void __attribute__((noinline)) draw_p25_home(const radio_view_t *v, const
 {
 	const ui_layout_t *L = &ui_layout;
 	int width = gfx_width();
+	bool compact = p25_home_compact_available();
+	const font_t *title = compact ? &font_aa_6x12 : L->medium;
 	gfx_clear(ui_col.bg);
 	int y = ui_draw_top(v, s, NULL, NULL) + 3;
 	char pos[16];
@@ -3239,18 +3291,53 @@ static void __attribute__((noinline)) draw_p25_home(const radio_view_t *v, const
 		p25_home_text(L->tiny, 8, y, width - 22 - tw, v->zone_name, ui_col.dim);
 	gfx_text(L->tiny, width - 8 - tw, y, pos, ui_col.dim);
 	y += L->tiny->h + 1;
-	bool receive_only = home_roaming(v) || (v->p25.flags & RADIO_P25_TRUNK_TX) == 0 || v->p25.treg == P25_REG_BLOCKED;
-	const char *tx = receive_only ? TR(WORD_RX_ONLY, "RX only") : ui_power_name(v->power, v->ch.tx_hz);
+	const char *tx = p25_receive_only(v) ? "" : ui_power_name(v->power, v->ch.tx_hz);
 	tw = gfx_text_width(L->tiny, tx);
-	p25_home_text(L->medium, 8, y, width - 22 - tw, home_roaming(v) ? TR(ROAM_TITLE, "P25T Roam") : v->ch.name, ui_col.fg);
-	gfx_text(L->tiny, width - 8 - tw, y + L->medium->h - L->tiny->h, tx, receive_only ? ui_col.warn : ui_col.dim);
-	y += L->medium->h;
+	p25_home_text(title, 8, y, width - 22 - tw, home_roaming(v) ? TR(ROAM_TITLE, "P25T Roam") : v->ch.name, ui_col.fg);
+	gfx_text(L->tiny, width - 8 - tw, y + title->h - L->tiny->h, tx, ui_col.dim);
+	y += title->h;
 	gfx_hline(8, y, width - 16, ui_col.line);
 	y += 7;
 
 	color_t panel = ui_theme == UI_THEME_DARK ? RGB565(24, 43, 64) : ui_col.hint_bg;
 	int bottom = L->hint_y - 4;
-	if (s->p25_home_layout == UI_P25_HOME_SITE) {
+	if (compact) {
+		const radio_p25_view_t *p = &v->p25;
+		uint16_t live = v->state == RS_RX && (p->flags & RADIO_P25_PLAYED) && !(p->flags & RADIO_P25_UNIT) ? p->dst : 0;
+		if (home_p25_locked(v) && p->rfss != UINT8_MAX && p->site != UINT8_MAX) {
+			char site[32];
+			sb_init(&b, site, sizeof site);
+			sb_str(&b, TR(HOME_P25_DETECTED_SITE, "Detected site"));
+			sb_chr(&b, ' ');
+			sb_u32(&b, p->rfss, 1);
+			sb_chr(&b, '-');
+			sb_u32(&b, p->site, 1);
+			p25_home_text(L->tiny, 8, y, width - 16, site, ui_col.dim);
+		}
+		int call_y = y + L->tiny->h + 5;
+		if (live) {
+			char fallback[9];
+			const char *name = p25_home_history_name(v, live, fallback);
+			p25_home_text(L->tiny, 8, call_y, width - 16, TR(HOME_P25_ON_AIR, "On air"), ui_col.rx);
+			p25_home_text(title, 8, call_y + L->tiny->h + 1, width - 16, name, ui_col.fg);
+		} else if (v->state == RS_RX && (p->flags & RADIO_P25_RX)) {
+			const char *notice = p->flags & RADIO_P25_ENC ? TR(CALL_WHY_ENCRYPTED, "Encrypted: not played") :
+				p->flags & RADIO_P25_PLAYED ? TR(STATE_RECEIVING, "Receiving") :
+				TR(CALL_WHY_OTHER_TG, "Other TG: not played");
+			p25_home_text(L->tiny, 8, call_y, width - 16, notice, ui_col.dim);
+		} else if (v->p25_last.ended_ms && v->p25_last.dst && !v->p25_last.unit) {
+			char fallback[9];
+			const char *label = TR(HOME_P25_LAST_HEARD, "Last heard");
+			const char *name = p25_home_history_name(v, v->p25_last.dst, fallback);
+			int label_width = gfx_text_width(L->tiny, label) + L->tiny->w;
+			int room = width - 16;
+			if (label_width > room / 2)
+				label_width = room / 2;
+			p25_home_text(L->tiny, 8, call_y, label_width, label, ui_col.dim);
+			p25_home_text(L->tiny, 8 + label_width, call_y, room - label_width, name, ui_col.fg);
+		}
+		p25_home_signal(v, bottom - L->tiny->h - 6, width, true);
+	} else if (s->p25_home_layout == UI_P25_HOME_SITE) {
 		p25_home_site(v, y, width, panel);
 		int meter = y + 2 * L->tiny->h + L->medium->h + 15;
 		p25_home_signal(v, meter, width, true);
@@ -3365,7 +3452,10 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 	}
 #endif
 #if CONFIG_P25_HOME_LAYOUTS
-	if (p25_home_layout_active(v, s)) {
+	bool p25_history = p25_home_history_available(v, s);
+	bool compact = p25_home_compact_available();
+	bool compact_home = !(v->state == RS_RX && (v->p25.flags & RADIO_P25_UNIT));
+	if (p25_history && (compact ? compact_home : s->p25_home_layout != UI_P25_HOME_CLASSIC)) {
 		draw_p25_home(v, s);
 		return;
 	}
