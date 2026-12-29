@@ -6875,7 +6875,7 @@ msgstr "Canal de voz"
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_ON_AIR"
 msgid "On air"
-msgstr ""
+msgstr "En antena"
 
 #: core/ui/ui_screens.c
 msgctxt "PAGER_ACK_ALL"
