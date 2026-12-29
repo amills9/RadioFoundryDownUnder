@@ -488,6 +488,13 @@ static void __attribute__((noinline)) draw_p25_hold_strip(const font_t *f, int x
 
 // The pill shows st instead of v->state: the hotspot screen shows what the hotspot does without a copy of the whole
 // view on the UI task's stack (the UI task's deepest path, stack check)
+static bool compact_color_layout(void)
+{
+	// The RT3S trim can hide a pixel at the edges of the 160x128 panel.
+	return gfx_bpp() != 1 && gfx_width() >= 158 && gfx_width() <= 160 &&
+	       gfx_height() >= 126 && gfx_height() <= 128;
+}
+
 static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t *s, const char *prefix, const char *name, const char *receive_tag)
 {
 	ui_strip_draws++;
@@ -659,7 +666,14 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		color_t dim = ui_col.dim;
 		if (filled)
 			ui_col.dim = sfg;	// the title's prefix, normally dim, in the strip's one text color
-		ui_draw_title(f, x, ty, (rx < w ? rx - f->w / 2 : w) - x, prefix, name, sfg);
+		int right = rx < w ? rx - f->w / 2 : w;
+		if (compact_color_layout()) {
+			if (x < 8)
+				x = 8;
+			if (right > w - 8)
+				right = w - 8;
+		}
+		ui_draw_title(f, x, ty, right - x, prefix, name, sfg);
 		ui_col.dim = dim;
 		return L->strip_h;
 	}
@@ -1134,7 +1148,8 @@ static void draw_chips_dmr(const radio_view_t *v, const ui_state_t *s);
 static void draw_place(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
-	int w = gfx_width();
+	int inset = compact_color_layout() ? 8 : 0;
+	int w = gfx_width() - inset;
 	char buf[40], fit[40];
 	sbuf_t b;
 
@@ -1142,17 +1157,17 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 	if (v->p25_roaming) {
 		const char *site = home_roam_site(v);
 		if (L->zone_y >= 0 && *site) {
-			gfx_text_fit(L->small, site, w, fit, sizeof fit);
-			gfx_text(L->small, 0, L->zone_y, fit, ui_col.dim);
+			gfx_text_fit(L->small, site, w - inset, fit, sizeof fit);
+			gfx_text(L->small, inset, L->zone_y, fit, ui_col.dim);
 		}
 		sb_init(&b, buf, sizeof buf);
 		if (home_p25_locked(v) && v->p25_control_hz)
 			sb_freq(&b, v->p25_control_hz);
 		else
 			sb_str(&b, TR(ROAM_TITLE, "P25T Roam"));
-		const font_t *font = gfx_text_width(L->large, buf) <= w ? L->large : L->medium;
-		gfx_text_fit(font, buf, w, fit, sizeof fit);
-		gfx_text(font, 0, L->channel_y, fit, ui_col.fg);
+		const font_t *font = gfx_text_width(L->large, buf) <= w - inset ? L->large : L->medium;
+		gfx_text_fit(font, buf, w - inset, fit, sizeof fit);
+		gfx_text(font, inset, L->channel_y, fit, ui_col.fg);
 		return;
 	}
 #endif
@@ -1193,8 +1208,8 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 		}
 		if (rw)
 			gfx_text(L->small, w - rw, L->zone_y, right, ui_col.dim);
-		gfx_text_fit(L->small, left, w - rw - L->small->w, fit, sizeof fit);
-		gfx_text(L->small, 0, L->zone_y, fit, v->vfo ? ui_col.warn : ui_col.fg);
+		gfx_text_fit(L->small, left, w - inset - rw - L->small->w, fit, sizeof fit);
+		gfx_text(L->small, inset, L->zone_y, fit, v->vfo ? ui_col.warn : ui_col.fg);
 	}
 
 	int y = L->channel_y;
@@ -1208,7 +1223,7 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 			home_entry_text(s, buf, sizeof buf);
 		else
 			sb_freq(&b, tx ? v->ch.tx_hz : v->ch.rx_hz);
-		int x = gfx_text(L->large, 0, y, buf, s->entry ? ui_col.warn : tx ? ui_col.tx : ui_col.fg);
+		int x = gfx_text(L->large, inset, y, buf, s->entry ? ui_col.warn : tx ? ui_col.tx : ui_col.fg);
 		if (x + L->small->w / 2 + gfx_text_width(L->small, "MHz") <= w)	// 5 decimals leave no room on 120 px
 			gfx_text(L->small, x + L->small->w / 2, base - L->small->ascent, "MHz", ui_col.dim);
 		if (L->zone_y < 0 && !s->entry)
@@ -1220,7 +1235,7 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 	// too long even for the small font is shortened from the middle
 	sb_init(&b, buf, sizeof buf);
 	sb_u32(&b, v->channel_number, 1);
-	int x = gfx_text(L->medium, 0, base - L->medium->ascent, buf, gfx_bpp() == 1 ? ui_col.dim : ui_col.chnum) +
+	int x = gfx_text(L->medium, inset, base - L->medium->ascent, buf, gfx_bpp() == 1 ? ui_col.dim : ui_col.chnum) +
 		L->medium->w / 2;
 	int avail = w - x;
 	if (v->temporary)
@@ -3060,17 +3075,10 @@ bool ui_p25_home_available(void)
 	return gfx_bpp() != 1 && gfx_width() >= 220 && gfx_height() >= 300;
 }
 
-static bool p25_home_compact_available(void)
-{
-	// The RT3S trim can hide a pixel at the edges of the 160x128 panel.
-	return gfx_bpp() != 1 && gfx_width() >= 158 && gfx_width() <= 160 &&
-	       gfx_height() >= 126 && gfx_height() <= 128;
-}
-
 static bool p25_home_history_available(const radio_view_t *v, const ui_state_t *s)
 {
 	const radio_p25_view_t *p = &v->p25;
-	if (s->large_text || s->entry || (!ui_p25_home_available() && !p25_home_compact_available()) ||
+	if (s->large_text || s->entry || (!ui_p25_home_available() && !compact_color_layout()) ||
 	    v->rx_off_band ||
 	    (!home_roaming(v) && (v->ch.kind != CODEPLUG_KIND_P25_TRUNK || p->trunk == RADIO_P25_TRUNK_OFF)) ||
 	    (v->state != RS_IDLE && v->state != RS_RX))
@@ -3268,7 +3276,7 @@ static void __attribute__((noinline)) draw_p25_home(const radio_view_t *v, const
 {
 	const ui_layout_t *L = &ui_layout;
 	int width = gfx_width();
-	bool compact = p25_home_compact_available();
+	bool compact = compact_color_layout();
 	const font_t *title = compact ? &font_aa_6x12 : L->medium;
 	gfx_clear(ui_col.bg);
 	int y = ui_draw_top(v, s, NULL, NULL) + 3;
@@ -3453,7 +3461,7 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 #endif
 #if CONFIG_P25_HOME_LAYOUTS
 	bool p25_history = p25_home_history_available(v, s);
-	bool compact = p25_home_compact_available();
+	bool compact = compact_color_layout();
 	bool compact_home = !(v->state == RS_RX && (v->p25.flags & RADIO_P25_UNIT));
 	if (p25_history && (compact ? compact_home : s->p25_home_layout != UI_P25_HOME_CLASSIC)) {
 		draw_p25_home(v, s);
@@ -3478,8 +3486,10 @@ void ui_draw_home(const radio_view_t *v, const ui_state_t *s)
 		draw_place(v, s);
 		draw_talk(v, s->label_first);
 		draw_chips(v, s);
-		if (ui_layout.sep_y >= 0)
-			gfx_hline(0, ui_layout.sep_y, gfx_width(), ui_col.line);
+		if (ui_layout.sep_y >= 0) {
+			int inset = compact_color_layout() ? 8 : 0;
+			gfx_hline(inset, ui_layout.sep_y, gfx_width() - 2 * inset, ui_col.line);
+		}
 		draw_activity(v, s);
 	}
 	ui_draw_banner(s);
@@ -4341,18 +4351,22 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->tiny;
 	int w = gfx_width();
+	int inset = compact_color_layout() ? 8 : 0;
 	char line[64];
 	gfx_clear(ui_col.bg);
-	// No status strip while idle: the page gets the whole height. A call or a transmission brings it back (P2: the
-	// TX / RX pill is never hidden)
-	int y = v->state != RS_IDLE ? ui_draw_top(v, s, NULL, title) : 0;
+	// Keep the title on the small color panel, and always show an active RX/TX indicator.
+	int y = (inset || v->state != RS_IDLE) ? ui_draw_top(v, s, NULL, title) : 0;
+	if (inset) {
+		gfx_hline(inset, y, w - 2 * inset, ui_col.line);
+		y += 2;
+	}
 	int y_end = list_bottom(s);
 	int rows = (y_end - y) / f->h;
 	if (rows < 1)
 		rows = 1;
 	int total = 0;
 	for (const char *t = text; *t; total++)
-		t = wrap_line(f, t, w, line, sizeof line);
+		t = wrap_line(f, t, w - 2 * inset, line, sizeof line);
 	int max_first = total > rows ? total - rows : 0;
 	if (*first > max_first)
 		*first = (uint16_t)max_first;
@@ -4361,7 +4375,7 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 		// a label only where a line of the text starts, never on a wrapped value's next line
 		bool starts = t == text || t[-1] == '\n';
 		size_t lab = starts && labels ? label_len(t) : 0;
-		t = wrap_line(f, t, w, line, sizeof line);
+		t = wrap_line(f, t, w - 2 * inset, line, sizeof line);
 		int r = i - *first;
 		if (r < 0)
 			continue;
@@ -4375,12 +4389,12 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 			char label[24];
 			memcpy(label, line, lab);
 			label[lab] = 0;
-			int x = gfx_text(f, 0, y + r * f->h, label, dim);
+			int x = gfx_text(f, inset, y + r * f->h, label, dim);
 			gfx_text(f, x, y + r * f->h, line + lab, ui_col.fg);
 		} else if (lab > 0 && lab == len) {
-			gfx_text(f, 0, y + r * f->h, line, dim);
+			gfx_text(f, inset, y + r * f->h, line, dim);
 		} else {
-			gfx_text(f, 0, y + r * f->h, line, ui_col.fg);
+			gfx_text(f, inset, y + r * f->h, line, ui_col.fg);
 		}
 	}
 	if (*first > 0)
@@ -4500,13 +4514,14 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 	const ui_layout_t *L = &ui_layout;
 	const font_t *f = L->small;
 	int w = gfx_width();
+	int inset = compact_color_layout() ? 8 : 0;
 	gfx_clear(ui_col.bg);
 	int y = list_top(v, s, l, true);
 	int y_end = list_bottom(s);
 	if (l->body != NULL) {
 		y = wrap_text(f, l->body, y, list_body_end(l, y, y_end), true, ui_col.fg);
 		if (l->count) {
-			gfx_hline(0, y, w, ui_col.line);
+			gfx_hline(inset, y, w - 2 * inset, ui_col.line);
 			y += 2;
 		}
 	}
@@ -4544,11 +4559,11 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 			vfg = ui_col.warn;
 		if (focus) {
 			color_t bg = (it.flags & UI_ITEM_EDIT) ? ui_col.warn : ui_col.focus;
-			gfx_fill(0, ry, w, L->row_h, bg);
+			gfx_fill(inset, ry, w - 2 * inset, L->row_h, bg);
 			fg = gfx_bpp() == 1 ? ui_col.bg : (it.flags & UI_ITEM_EDIT) ? ui_col.pill_dark_fg : ui_col.focus_fg;
 			vfg = fg;
 		}
-		int x = 1;
+		int x = inset ? inset + 1 : 1;
 		if (gfx_bpp() == 1 && !focus)
 			x = gfx_text(f, 0, ry + pad, " ", fg);
 		if (it.num) {
@@ -4565,7 +4580,7 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 		} else {
 			str_copy(val, sizeof val, it.value);
 		}
-		row_text(f, x, ry + pad, w, it.label, val, fg, vfg, (it.flags & UI_ITEM_PREVIEW) != 0);
+		row_text(f, x, ry + pad, w - inset, it.label, val, fg, vfg, (it.flags & UI_ITEM_PREVIEW) != 0);
 	}
 	// Scroll marks: more above / below
 	if (top > 0)
