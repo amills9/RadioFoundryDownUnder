@@ -3189,6 +3189,9 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	if (!in_hotspot())
 		hs_diag = false;
 #endif
+#if CONFIG_ROBOROO_DEMO
+	fast = fast || stack[sp].scr == SCR_ROBOROO_DEMO;
+#endif
 	if (now - last_refresh >= (fast ? REFRESH_FAST_MS : REFRESH_MS)) {
 		last_refresh = now;
 		dirty = true;

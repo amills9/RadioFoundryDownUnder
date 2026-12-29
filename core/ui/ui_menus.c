@@ -6071,6 +6071,65 @@ static bool about_key(const input_event_t *ev)
 	return text_page_key(ev, &about_first, about_max);
 }
 
+#if CONFIG_ROBOROO_DEMO
+#include "roboroo_demo_art.h"
+
+#define ROBOROO_DEMO_MS 12000u
+
+static uint32_t roboroo_started_ms;
+static bool roboroo_started;
+
+static void roboroo_enter(void)
+{
+	roboroo_started = false;
+}
+
+static bool roboroo_key(const input_event_t *ev)
+{
+	if (ev->action != ACT_SELECT || ev->gesture != GESTURE_PRESS)
+		return false;
+	roboroo_started_ms = ui_st.now_ms;
+	roboroo_started = true;
+	return true;
+}
+
+static void roboroo_draw(void)
+{
+	const color_t black = RGB565(0, 0, 0), white = RGB565(255, 255, 255);
+	const color_t orange = RGB565(242, 115, 35), track = RGB565(65, 65, 65);
+	const uint32_t elapsed = roboroo_started ? ui_st.now_ms - roboroo_started_ms : 0;
+	const bool complete = elapsed >= ROBOROO_DEMO_MS;
+	const char *title = complete ? "Update complete" : roboroo_started ? "Updating firmware" : "Update demo";
+	const char *hint = complete ? "OK Replay   Back" : roboroo_started ? "Back Exit" : "OK Start   Back";
+	const font_t *font = &font_6x12;
+	const int w = gfx_width(), h = gfx_height();
+	const roboroo_art_t *art = complete ? &roboroo_complete : &roboroo_broken;
+	const int left = (w - art->width) / 2, top = 18 + (h - 44 - art->height) / 2;
+
+	gfx_clear(black);
+	gfx_text(font, (w - gfx_text_width(font, title)) / 2, 2, title, white);
+	for (int y = 0; y < art->height; ++y) {
+		for (int x = 0; x < art->width; ++x) {
+			uint8_t pair = art->pixels[(y * art->width + x) / 2];
+			uint8_t ink = x % 2 ? pair & 15u : pair >> 4;
+			if (ink)
+				gfx_pixel(left + x, top + y, art->palette[ink - 1]);
+		}
+	}
+	const int bar_width = w - 24;
+	const int filled = complete ? bar_width : (int)((uint32_t)bar_width * elapsed / ROBOROO_DEMO_MS);
+	gfx_fill(12, h - 22, bar_width, 4, track);
+	if (filled)
+		gfx_fill(12, h - 22, filled, 4, orange);
+	gfx_text(font, (w - gfx_text_width(font, hint)) / 2, h - 13, hint, white);
+}
+
+static const ui_scr_def_t roboroo_screen = {
+	.name = "roboroo-demo", .flags = SF_NO_STRIP,
+	.enter = roboroo_enter, .draw = roboroo_draw, .key = roboroo_key,
+};
+#endif
+
 static const ui_scr_def_t about_screen = {
 	.name = "about", .flags = SF_FIELD | SF_NO_STRIP, .key = about_key, .draw = about_draw, .enter = about_enter,
 };
@@ -8816,7 +8875,7 @@ static const ui_scr_def_t custom_tools_screen = {
 
 typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
-	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_BLUETOOTH, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE };	// signaling tone steps, by sig_event_t
+	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_BLUETOOTH, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE, SA_ROBOROO_DEMO };	// signaling tone steps, by sig_event_t
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -9332,6 +9391,9 @@ static const set_item_t s_advanced[] = {
 #if RFOUNDRY_HWOPTS
 	// Only on radios with hardware options (hal_hwopt.h): last, so the rows above keep their places
 	ACTION(TRX(HW_TITLE, "Hardware"), "board revision", SA_HARDWARE),
+#endif
+#if CONFIG_ROBOROO_DEMO
+	ACTION(TRX(TITLE_ROBOROO_DEMO, "Roboroo demo"), "pretend update replay", SA_ROBOROO_DEMO),
 #endif
 };
 
@@ -10004,6 +10066,9 @@ static void group_select(uint16_t i, bool hold)
 				ui_toast(TR(WHY_DIAGNOSTICS_NOT_IN_BUILD, "Diagnostics: not in this build"));
 			break;
 		case SA_FIRMWARE: ui_push(SCR_ABOUT, 0); break;
+#if CONFIG_ROBOROO_DEMO
+		case SA_ROBOROO_DEMO: ui_push(SCR_ROBOROO_DEMO, 0); break;
+#endif
 		case SA_CODEPLUG: ui_push(SCR_INFO, INFO_CODEPLUG); break;
 		case SA_MY_RADIO: ui_push(SCR_DMR_ID, 0); break;
 		case SA_RESET: ui_push(SCR_CONFIRM, 0); break;
@@ -10610,6 +10675,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_ROAM] = &roam_screen, [SCR_APRS] = &ui_aprs_screen, [SCR_APRS_HEARD] = &ui_aprs_heard_screen,
 	[SCR_APRS_STATION] = &ui_aprs_station_screen,
 	[SCR_ABOUT] = &about_screen,
+#if CONFIG_ROBOROO_DEMO
+	[SCR_ROBOROO_DEMO] = &roboroo_screen,
+#endif
 #if CONFIG_POSITION
 	[SCR_FIXED_POS] = &ui_fixed_pos_screen,
 #endif

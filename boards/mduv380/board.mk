@@ -19,6 +19,10 @@ MCU_DEFS   += $(MDUV380_DEFS)
 MCU_DEFS   += $(if $(filter -DSTART_TASK_STACK=%,$(MDUV380_DEFS)),,-DSTART_TASK_STACK=680)
 MCU_DEFS   += $(if $(filter -DUI_TASK_STACK_WORDS=%,$(MDUV380_DEFS)),,-DUI_TASK_STACK_WORDS=580)
 
+ifeq ($(CONFIG_ROBOROO_DEMO),y)
+MCU_DEFS   += -DCONFIG_ROBOROO_DEMO=1
+endif
+
 BOARD_DIRS := boards/mduv380 boards/uv380_family platform/cortexm/hrc platform/stm32f4/hrc platform/stm32f4/spi_flash platform/stm32f4/fsmc_keypad \
 	drivers/rf/at1846s drivers/rf/subaudio drivers/modem/hrc6000 drivers/modem/hrc_common drivers/display/st7735 \
 	drivers/flash/spi_nor drivers/input/quadrature drivers/gps/nmea_line drivers/gps/gps_rx platform/stm32f4/gps_uart
