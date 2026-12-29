@@ -6873,6 +6873,11 @@ msgid "Voice channel"
 msgstr "Canal vocal"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_P25_ON_AIR"
+msgid "On air"
+msgstr ""
+
+#: core/ui/ui_screens.c
 msgctxt "PAGER_ACK_ALL"
 msgid "Acknowledge all"
 msgstr "Tout confirmer"

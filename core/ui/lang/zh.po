@@ -6875,6 +6875,11 @@ msgid "Voice channel"
 msgstr "语音信道"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_P25_ON_AIR"
+msgid "On air"
+msgstr ""
+
+#: core/ui/ui_screens.c
 msgctxt "PAGER_ACK_ALL"
 msgid "Acknowledge all"
 msgstr "全部确认"

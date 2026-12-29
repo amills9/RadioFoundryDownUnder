@@ -486,15 +486,15 @@ static void __attribute__((noinline)) draw_p25_hold_strip(const font_t *f, int x
 }
 #endif
 
-// The pill shows st instead of v->state: the hotspot screen shows what the hotspot does without a copy of the whole
-// view on the UI task's stack (the UI task's deepest path, stack check)
 static bool compact_color_layout(void)
 {
-	// The RT3S trim can hide a pixel at the edges of the 160x128 panel.
+	// Allow for bezel insets on nominal 160x128 color panels.
 	return gfx_bpp() != 1 && gfx_width() >= 158 && gfx_width() <= 160 &&
 	       gfx_height() >= 126 && gfx_height() <= 128;
 }
 
+// The pill shows st instead of v->state: the hotspot screen shows what the hotspot does without a copy of the whole
+// view on the UI task's stack (the UI task's deepest path, stack check)
 static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t *s, const char *prefix, const char *name, const char *receive_tag)
 {
 	ui_strip_draws++;
