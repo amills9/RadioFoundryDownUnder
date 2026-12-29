@@ -3079,7 +3079,6 @@ static bool p25_home_history_available(const radio_view_t *v, const ui_state_t *
 {
 	const radio_p25_view_t *p = &v->p25;
 	if (s->large_text || s->entry || (!ui_p25_home_available() && !compact_color_layout()) ||
-	    v->rx_off_band ||
 	    (!home_roaming(v) && (v->ch.kind != CODEPLUG_KIND_P25_TRUNK || p->trunk == RADIO_P25_TRUNK_OFF)) ||
 	    (v->state != RS_IDLE && v->state != RS_RX))
 		return false;
