@@ -1201,14 +1201,14 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 			sb_str(&b, "VFO  TX ");
 			sb_freq(&b, v->ch.tx_hz);
 			left = buf;
-			if (gfx_text_width(L->small, buf) + L->small->w + rw > w)
+			if (gfx_text_width(L->small, buf) + L->small->w + rw > w - inset)
 				rw = 0;
-			if (gfx_text_width(L->small, buf) > w)
+			if (gfx_text_width(L->small, buf) > w - inset)
 				left = buf + 5;	// "TX 433.5375"
 		}
 		if (rw)
 			gfx_text(L->small, w - rw, L->zone_y, right, ui_col.dim);
-		gfx_text_fit(L->small, left, w - inset - rw - L->small->w, fit, sizeof fit);
+		gfx_text_fit(L->small, left, w - inset - (rw ? rw + L->small->w : 0), fit, sizeof fit);
 		gfx_text(L->small, inset, L->zone_y, fit, v->vfo ? ui_col.warn : ui_col.fg);
 	}
 
@@ -4354,7 +4354,13 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	char line[64];
 	gfx_clear(ui_col.bg);
 	// Keep the title on the small color panel, and always show an active RX/TX indicator.
-	int y = (inset || v->state != RS_IDLE) ? ui_draw_top(v, s, NULL, title) : 0;
+	int y = 0;
+	if (v->state != RS_IDLE) {
+		y = ui_draw_top(v, s, NULL, title);
+	} else if (inset) {
+		ui_draw_title(L->small, inset, 1, w - 2 * inset, NULL, title, ui_col.fg);
+		y = L->small->h + 2;
+	}
 	if (inset) {
 		gfx_hline(inset, y, w - 2 * inset, ui_col.line);
 		y += 2;
