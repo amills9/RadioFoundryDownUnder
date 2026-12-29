@@ -5,6 +5,7 @@
 
 import { register } from "./extensions.js";
 import { exportTable, exportAll, importTable, importAll, TABLES, CsvError } from "../codeplug/csv.js";
+import { hasAgencyGroupMetadata } from "../codeplug/agencygroups.js";
 import { zip } from "../flasher/zip.js";
 import { datedName } from "./files.js";
 
@@ -27,11 +28,12 @@ register({
 			return true;
 		}
 		if (f.kind === "csv-set") {
+			const metadataOnly = f.files.every((file) => /(?:^|\/)agency-groups\.json$/i.test(file.name || ""));
 			run(api, name, (m) => {
-				const { results, skipped } = importAll(m, f.files);
-				if (!results.length) throw new CsvError("not_a_table");
-				return [...results, ...skipped.map((n) => ({ name: n, skipped: true }))];
-			});
+				const { results, skipped, metadata } = importAll(m, f.files);
+				if (!results.length && !metadata) throw new CsvError("not_a_table");
+				return [...results, ...skipped.map((n) => ({ name: n, skipped: true })), ...(metadata ? [metadata] : [])];
+			}, metadataOnly ? "metadata" : "image");
 			return true;
 		}
 		return false;
@@ -43,16 +45,20 @@ const base = (api) => datedName(api.fileName);
 function saveTable(api, table) {
 	// a byte order mark, so spreadsheet programs read the names as UTF-8
 	api.download(`${base(api)}-${TABLES[table].file}`, new TextEncoder().encode("﻿" + exportTable(api.model, table)));
+	api.metadataSaved(false, hasAgencyGroupMetadata(api.model));
 }
 
 async function saveAll(api) {
-	api.download(`${base(api)}-csv.zip`, await zip(exportAll(api.model)));
+	const files = exportAll(api.model);
+	api.download(`${base(api)}-csv.zip`, await zip(files));
+	api.metadataSaved(files.some((f) => f.name === "agency-groups.json"));
 }
 
-function run(api, name, fn) {
+function run(api, name, fn, kind = "image") {
 	const { t, h } = api;
 	let results = null, error = null;
-	api.change(t("editor.csv.undo", { name }), () => {
+	const change = kind === "metadata" ? api.changeMetadata : api.change;
+	change(t("editor.csv.undo", { name }), () => {
 		try {
 			results = fn(api.model);
 		} catch (e) {
@@ -63,11 +69,12 @@ function run(api, name, fn) {
 	});
 	if (error) return api.say(t(`editor.csv.err.${error.code}`, { name }), "bad");
 	const done = results.filter((r) => !r.skipped);
-	const lines = done.map((r) => t("editor.csv.result", {
+	const tableResults = done.filter((r) => r.table != null);
+	const lines = tableResults.map((r) => t("editor.csv.result", {
 		table: t(`editor.tab.${r.table}`), added: r.added, updated: r.updated, removed: r.removed,
 	}));
-	const problems = done.flatMap((r) => r.problems.map((p) => ({ ...p, file: r.name })));
-	const unknown = [...new Set(done.flatMap((r) => r.unknown))];
+	const problems = done.flatMap((r) => (r.problems ?? []).map((p) => ({ ...p, file: r.name })));
+	const unknown = [...new Set(done.flatMap((r) => r.unknown ?? []))];
 	const skipped = results.filter((r) => r.skipped).map((r) => r.name);
 	api.say(t("editor.csv.imported", { name, summary: lines.join(" ") }) + (problems.length ? " " + t("editor.csv.with_problems", { n: problems.length }) : ""),
 		problems.length ? "warn" : "ok");

@@ -17,12 +17,13 @@ use it too. Both are plain ES modules that also run in Node. The user's view is 
 | `codeplug/fields.js` | Field encodings: BCD frequencies, IDs and tones, 0xFF-padded names, 24-bit locations |
 | `codeplug/records.js` | Each record decoded into a plain object and encoded back. An encoder writes only the fields it owns, so vendor bytes survive an edit |
 | `codeplug/model.js` | The editing model. References are the records themselves, so a delete or renumber can't leave one pointing at the wrong record. `encode()` rewrites only changed records: an unedited codeplug round-trips byte for byte. `validate()` returns the Problems list |
+| `codeplug/agencygroups.js` | Editor-only agency groups: one flat assignment per contact, validation, metadata import/export and RX-list snapshots. These groups are not radio records |
 | `codeplug/iddb.js` | The DMR ID database, format N (7.5): area 1, then area 2 up to the radio's end |
-| `codeplug/csv.js` | Tables as CSV (RFC 4180): fixed English headers, references by name, import matched by number then name |
+| `codeplug/csv.js` | CSV tables (RFC 4180): fixed English headers, name references, number-then-name import. Contacts has an `Agency Group` column; a CSV set can also carry `agency-groups.json` |
 | `codeplug/chirp.js` | Imports and exports FM, NFM and air band AM in CHIRP CSV files. Import replaces the channels and zones |
 | `codeplug/chirp_img.js` | A CHIRP `.img` of one radio model: the memory layout learned from an image and the CSV CHIRP wrote from it, never from CHIRP's source. Gives rows to the CSV reader. A model is added by learning its layout the same way; the footer names the model, and any other is refused ([layout](../spec/hardware-uv5r-chirp-image.md)) |
 | `codeplug/yaml.js` | The YAML subset qdmr writes: block and flow maps and lists, quoted values, `!default` tags, comments. Anchors are refused |
-| `codeplug/qdmr.js` | qdmr YAML to the model and back ([qdmr-yaml.md](../spec/qdmr-yaml.md)), with notes on what each side can't hold |
+| `codeplug/qdmr.js` | qdmr YAML mapping ([qdmr-yaml.md](../spec/qdmr-yaml.md)), with notes on what each side can't hold. Agency groups use the editor's `radioFoundry.agencyGroups` block |
 | `codeplug/detect.js`, `codeplug/stock_tyt.js` | Telling the open-firmware layout from a vendor codeplug, where a dump holds it, and converting a vendor one to the editing model ([codeplug-stock-tyt.md](../spec/codeplug-stock-tyt.md)) |
 | `codeplug/stock_baofeng.js` | The same for a paged vendor codeplug in an HR_C7000 radio's data flash (spec in the radio's own `<id>-stock-codeplug.md`) |
 | `codeplug/g77.js` | Reads the OpenGD77 CPS's `.g77` files into the editing model ([codeplug-g77.md](../spec/codeplug-g77.md)) |
@@ -35,14 +36,15 @@ use it too. Both are plain ES modules that also run in Node. The user's view is 
 | `codeplug/fastlink.js` | The fast codeplug protocol ([cps-fast.md](../spec/cps-fast.md)): block CRCs, LZ4 reads and pipelined writes |
 | `codeplug/iddb.js` | The DMR ID database in format N and format C ([iddb-compact.md](../spec/iddb-compact.md)): write, read, convert, size |
 | `codeplug/sources/` | Contacts sources: `radioid.js` (RadioID.net's `user.csv` and API), `regions.js` (generated region names), `output.js` (users to the ID database or contacts) |
-| `editor/app.js` | The page: tabs, the file menu, radio read and write, the draft |
+| `editor/app.js` | The page: tabs, the file menu, radio read and write, the Contacts agency sidebar and the draft |
 | `editor/grid.js`, `views.js` | The table (in-place edit, sort, filter, selection, keyboard) and each record kind's columns, form and membership editor |
 | `editor/undo.js` | Snapshots of every table's order and every record's fields |
 | `editor/modesview.js`, `modefields.js` | The Systems tab, its dialogs (system, entries, key) and the Radio tab's mode settings; the fields a mode module declares turned into form fields |
 | `codeplug/open.js` | What an opened file holds and the image in it: the one opener of the editor and the Tools page. It leaves out the radio's settings ring and journal, which can hold keys ([Codeplug files](#codeplug-files)) |
-| `editor/files.js` | What Save writes, `codeplug.bin`, and the draft in IndexedDB |
-| `editor/extensions.js`, `parts.js` | Optional parts register their Save items, table actions, text file openers and DMR ID Database views. `parts.js` lists them, so a part is added without touching `app.js` |
-| `editor/csvpart.js`, `qdmrpart.js`, `chirppart.js`, `contactspart.js` | The CSV, qdmr YAML, CHIRP CSV and RadioID parts |
+| `editor/files.js` | Save writes, `codeplug.bin` and the IndexedDB draft, including agency-group metadata |
+| `editor/extensions.js`, `parts.js` | Optional parts register Save items, table actions, file openers, the Contacts sidebar and DMR ID Database views. `parts.js` lists them, so adding one needs no `app.js` edit |
+| `editor/csvpart.js`, `qdmrpart.js`, `chirppart.js`, `contactspart.js` | CSV, qdmr YAML, CHIRP CSV and RadioID parts |
+| `editor/agencygroupspart.js` | Agency-group Contacts sidebar, including accessible per-group contact disclosure |
 
 Add `#sim` to the page's address to read and write a simulated radio (`fakecps.js`), `#sim-compact` for one that
 reads format C ID databases, `#sim-modes` for one whose features report every channel mode in the registry. Append `&release=vYY.M` for a radio that runs that release, or `&git_time=N` for a build
@@ -148,10 +150,14 @@ data is in the repository or on the site: `regions.js` holds only country and st
 `site/tests/codeplug.test.mjs` checks the decoder and encoder against the radio's own codeplug code: `fixtures.py`
 builds `tests/host/cpsSim`, stores a populated codeplug, and records what the radio reads back (`--detail`). The JS
 decode must match it, and the encode must store what the radio then reads. `csv.test.mjs` covers the CSV round trips and
-import problems; `sources.test.mjs` covers the RadioID parser, the API client against a fake `fetch` (the key never sent
-through the proxy), templates and outputs. `chirp.test.mjs` covers the CHIRP CSV mapping, its round trip and what it
-can't read, and the CHIRP image reader: a made-up image in the documented layout, other radios, cut short images and
-receive-only channels. `qdmr.test.mjs` covers the YAML parser, the mapping, round trips and the converters; when
-`dmrconf` (qdmr's command line tool) is installed it also encodes an exported file. `codeplugfiles.test.mjs` opens
-every kind of codeplug file for every radio in the registry, in the editor and on the Tools page. `g77.test.mjs` covers
-`.g77` files in the editor: every imported field, what is left out and what is refused. Nothing reaches the network.
+import problems; `agencygroups.test.mjs` covers agency metadata round trips, sidecars, drafts, RX-list limits and undo;
+`editor-grid.test.mjs` also walks the Contacts sidebar in the page, including group expansion and membership visibility.
+Expansion state lives in the editor state, survives refreshes and tab switches, and is cleared by `load()` when another
+codeplug is loaded. `sources.test.mjs` covers the RadioID parser, the
+API client against a fake `fetch` (the key never sent through the proxy), templates and outputs. `chirp.test.mjs` covers
+the CHIRP CSV mapping, its round trip and what it can't read, and the CHIRP image reader: a made-up image in the
+documented layout, other radios, cut short images and receive-only channels. `qdmr.test.mjs` covers the YAML parser, the
+mapping, round trips and the converters; when `dmrconf` (qdmr's command line tool) is installed it also encodes an
+exported file. `codeplugfiles.test.mjs` opens every kind of codeplug file for every radio in the registry, in the editor
+and on the Tools page. `g77.test.mjs` covers `.g77` files in the editor: every imported field, what is left out and what
+is refused. Nothing reaches the network.

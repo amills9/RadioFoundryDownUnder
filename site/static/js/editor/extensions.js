@@ -13,6 +13,7 @@ export function register(part) {
 export const extensions = {
 	saveItems: (api) => parts.flatMap((p) => p.saveItems?.(api) || []),
 	tableActions: (tab, api) => parts.flatMap((p) => p.tableActions?.(tab, api) || []),
+	contactsSidebar: (api) => parts.find((p) => p.contactsSidebar)?.contactsSidebar(api) || null,
 	async openText(file, name, api) {
 		for (const p of parts) if (await p.openText?.(file, name, api)) return true;
 		return false;

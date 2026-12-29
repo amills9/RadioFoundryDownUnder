@@ -54,7 +54,7 @@ The top-level keys, in qdmr's order:
 | `roaming` | Roaming channels and zones | Dropped |
 | `commercial` | `encryptionKeys` | Dropped |
 | `sms` | Message format and templates | Dropped |
-| `radioFoundry` | Systems and the kinds' radio-wide records: the editor's own block, which qdmr ignores | Yes, see 3.7 |
+| `radioFoundry` | Systems, radio-wide records and editor-only agency groups; qdmr ignores the block | Yes, see 3.7 |
 
 Older qdmr versions and the manual name the element types `digital` and `analog`. The import accepts both spellings;
 the export writes `dmr` and `fm`, as qdmr 0.15 does.
@@ -233,6 +233,13 @@ new system, entry or channel of that kind, so a hand-written file names only wha
 |---|---|
 | `systems` | The systems, in table order, each a map (below) |
 | `modeSettings` | The kinds' radio-wide records ([channel-modes.md](channel-modes.md) 5.5) by the kind's short name: `P25: {unitId: 9990123}`, `NXDN: {unitId: 1234}`, `YSF: {callsign: N0CALL}`. The export writes a record only when it differs from its defaults |
+| `agencyGroups` | Editor-only agency groups and their contact assignments, below |
+
+**Agency groups.** `agencyGroups` is an object with `version: 1`, `nextId` and `groups`. Each group has an `id`,
+a `name` and `contacts`, a list of contact id references. Assignments are flat: each contact belongs to at most one
+group. The export writes this object only when the codeplug has agency-group metadata. qdmr ignores it, and it is not
+stored in a `.bin` codeplug or written to the radio. Opening a qdmr file replaces the agency groups; a file without
+`agencyGroups` leaves none.
 
 **A system.**
 

@@ -6,6 +6,7 @@
 
 import { register } from "./extensions.js";
 import { importQdmr, exportQdmr, QdmrError } from "../codeplug/qdmr.js";
+import { hasAgencyGroupMetadata } from "../codeplug/agencygroups.js";
 import { datedName } from "./files.js";
 
 register({
@@ -23,6 +24,7 @@ register({
 function save(api) {
 	const { text, notes } = exportQdmr(api.model);
 	api.download(`${datedName(api.fileName)}.yaml`, new TextEncoder().encode(text));
+	api.metadataSaved(hasAgencyGroupMetadata(api.model));
 	if (notes.length) report(api, api.t("editor.qdmr.saved_title"), api.t("editor.qdmr.saved_notes"), notes);
 }
 

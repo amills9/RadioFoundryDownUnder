@@ -114,6 +114,25 @@ either: the radio keeps its own unless the software writes them in RadioFoundry'
 The page keeps the working codeplug in the browser, so closing or reloading the page doesn't lose edits. **New** starts
 over.
 
+### Agency groups
+
+The **Contacts** tab has an **Agency Groups** sidebar. **Add Group**, **Rename** and **Delete** manage groups. Choose
+**All Contacts**, **Unassigned**, or a group to filter the contact table. Drag contacts onto a group to assign them, or
+onto **Unassigned** to clear the assignment. Each contact can belong to at most one agency group; assigning it to
+another group replaces the first. Deleting a group makes its contacts unassigned.
+
+Use the arrow button beside a real group to show or hide its assigned contact names. **All Contacts** and **Unassigned**
+are virtual views and have no expansion button. Expanded groups stay open across editor refreshes and close when another
+codeplug is loaded.
+
+**Create RX Group List** creates a snapshot of the selected group's group-call contacts. Private-call contacts are left
+out, and later agency-group changes don't alter the new list.
+
+Agency groups are editor metadata, not radio records. CSV export writes an **Agency Group** column and, when
+agency-group metadata exists, adds `agency-groups.json` to a CSV set. qdmr YAML export writes
+`radioFoundry.agencyGroups`; qdmr ignores this block. A `.bin` or `codeplug.bin` save and a radio write do not
+preserve the metadata, but the browser draft does. Save a CSV set or qdmr YAML to keep it in a file.
+
 ### Digital modes and systems
 
 Besides FM and DMR, a channel can be of another digital mode, such as a trunked system. The channel form's **Mode**

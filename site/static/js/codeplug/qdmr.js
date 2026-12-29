@@ -10,6 +10,7 @@ import { LIMITS } from "./records.js";
 import { parseTone } from "./fields.js";
 import { exportModes, importModes } from "./qdmrmodes.js";
 import { syncModes } from "./channelmodes.js";
+import { agencyGroupsMetadata, clearAgencyGroups, hasAgencyGroupMetadata, importAgencyGroups } from "./agencygroups.js";
 
 export class QdmrError extends Error {
 	constructor(code, params = {}) {
@@ -348,6 +349,9 @@ export function importQdmr(m, yamlText) {
 		if (t !== "zones") rows.forEach((r, i) => (r.number = i < max[t] ? i + 1 : null));
 	}
 	Object.assign(m, tables);
+	const hasAgencyGroups = doc.radioFoundry && Object.prototype.hasOwnProperty.call(doc.radioFoundry, "agencyGroups");
+	clearAgencyGroups(m);
+	if (hasAgencyGroups) importAgencyGroups(m, doc.radioFoundry.agencyGroups, { contactById, note: (code) => note(code) });
 	// the radioFoundry block: systems and channel modes, once every channel has its number
 	if (importModes(m, doc.radioFoundry, chanBlocks, chById, note, { parseFrequency, untag })) syncModes(m);
 	// the VFOs keep their frequencies; references into the old tables can't stay
@@ -411,6 +415,11 @@ export function exportQdmr(m) {
 	const chRef = (c) => `ch${chn.get(c)}`;
 
 	const modes = exportModes(m, (c) => (chn.has(c) ? chRef(c) : null), note, frequencyText);
+	const includeAgencyGroups = hasAgencyGroupMetadata(m);
+	const agencyGroups = includeAgencyGroups ? agencyGroupsMetadata(m, cref) : null;
+	const radioFoundry = modes.top || includeAgencyGroups
+		? { ...modes.top, ...(includeAgencyGroups ? { agencyGroups } : {}) }
+		: undefined;
 	const channels = m.channels.map((c) => {
 		const og = {
 			scanZoneSkip: c.zoneSkip, scanAllSkip: c.allSkip, beep: !c.noBeep, powerSave: !c.noEco,
@@ -478,6 +487,7 @@ export function exportQdmr(m) {
 	if (g.groupHang) dmrSet.groupCallHangTime = seconds(g.groupHang * 500);
 	if (Object.keys(dmrSet).length) settings.dmr = dmrSet;
 
-	const doc = { version: QDMR_VERSION, settings, radioIDs, contacts, groupLists, channels, zones, positioning, radioFoundry: modes.top };
+	const doc = { version: QDMR_VERSION, settings, radioIDs, contacts, groupLists, channels, zones, positioning,
+		...(radioFoundry ? { radioFoundry } : {}) };
 	return { text: "---\n" + stringify(doc) + "...\n", notes: [...notes].map(([code, n]) => ({ code, n })) };
 }

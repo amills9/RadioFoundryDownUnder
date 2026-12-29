@@ -136,7 +136,9 @@ export function exportModes(m, chRef, note, frequencyText) {
 export function importModes(m, top, chans, chById, note, values) {
 	const { untag } = values;
 	const ref = (r) => (r == null ? null : chById.get(String(untag(r))) ?? null);
-	const any = (top && typeof top === "object") || chans.some(([, b]) => b);
+	const hasTopModes = top && typeof top === "object" && (top.systems != null || top.modeSettings != null);
+	const hasChannelModes = chans.some(([, b]) => b && Object.keys(b).some((k) => k !== "acceptInvalidCrc"));
+	const any = hasTopModes || hasChannelModes;
 	for (const [c, b] of chans) if (b && b.acceptInvalidCrc === true) c.acceptBadCrc = c.mode === "dmr";
 	if (!any) {
 		// the systems stay; a fallback to a channel the file replaced can't
