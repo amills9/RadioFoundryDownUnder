@@ -37,6 +37,7 @@ typedef struct {
 #define P25_FOLLOW_BACKOFF_MS	2000	// after a pass with no control channel, the wait on one (hunt_wait), doubled each pass
 #define P25_FOLLOW_BACKOFF_MAX	30000
 #define P25_FOLLOW_REGROUP_MS	20000	// Tgrp_rgrp, AABH Annex A
+#define P25_FOLLOW_ENC_CACHE 8
 #define P25_FOLLOW_REJOIN_MS	1500	// after a call's terminator, its updates are not followed again for this long
 #define P25_FOLLOW_SILENT_MS	5000	// left silent, still held by the site: an update this soon gets a look, not a stay
 #define P25_FOLLOW_VOICE_LOST_MS 1000	// defaults for the cfg's 0
@@ -258,6 +259,10 @@ typedef struct {
 	uint32_t t_left;	// left a call on its terminator
 	uint32_t backoff;	// ms
 	p25_follow_regroup_t regroups[P25_FOLLOW_REGROUPS];
+	struct {
+		uint32_t refreshed;
+		uint16_t tg, channel;	// P25 channel number includes the logical TDMA slot.
+	} enc_cache[P25_FOLLOW_ENC_CACHE];
 	uint16_t hold_tg, left_tg, left_ch;
 	uint16_t learn[P25_FOLLOW_LEARN];
 	uint8_t nlearn;

@@ -8,7 +8,7 @@
 #include <string.h>
 
 // It sits in memory the caller places, with the engine; the tightest radio lends both from its vocoder
-_Static_assert(sizeof(p25_follow_t) <= 608 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 96 : 0), "the trunking follower grew past its budget");
+_Static_assert(sizeof(p25_follow_t) <= 608 + 8 * P25_FOLLOW_ENC_CACHE + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 96 : 0), "the trunking follower grew past its budget");
 
 #define IDEN_VALID	0x01
 #define IDEN_PROG	0x02	// programmed: never replaced off air
@@ -430,8 +430,48 @@ static bool regroup_related(const p25_follow_t *f, uint16_t a, uint16_t b)
 	return false;
 }
 
+static void enc_cache_clear(p25_follow_t *f)
+{
+	memset(f->enc_cache, 0, sizeof f->enc_cache);
+}
+
+static bool enc_cache_match(p25_follow_t *f, uint16_t ch, uint16_t tg, bool clear, uint32_t now)
+{
+	for (unsigned i = 0; i < P25_FOLLOW_ENC_CACHE; i++) {
+		if (!f->enc_cache[i].tg || f->enc_cache[i].channel != ch)
+			continue;
+		if (f->enc_cache[i].tg != tg || clear ||
+		    elapsed(now, f->enc_cache[i].refreshed, P25_FOLLOW_REJOIN_MS)) {
+			f->enc_cache[i].tg = 0;
+			return false;
+		}
+		f->enc_cache[i].refreshed = now;
+		return true;
+	}
+	return false;
+}
+
+static void enc_cache_store(p25_follow_t *f, uint16_t ch, uint16_t tg, uint32_t now)
+{
+	unsigned oldest = 0;
+	for (unsigned i = 0; i < P25_FOLLOW_ENC_CACHE; i++) {
+		if (f->enc_cache[i].channel == ch) {
+			oldest = i;
+			break;
+		}
+		if (!f->enc_cache[i].tg ||
+		    (f->enc_cache[oldest].tg && (uint32_t)(now - f->enc_cache[i].refreshed) >
+		     (uint32_t)(now - f->enc_cache[oldest].refreshed)))
+			oldest = i;
+	}
+	f->enc_cache[oldest].tg = tg;
+	f->enc_cache[oldest].channel = ch;
+	f->enc_cache[oldest].refreshed = now;
+}
+
 static void hunt_start(p25_follow_t *f, uint32_t now)
 {
+	enc_cache_clear(f);
 	regroup_clear(f);
 	acc_lost(f);
 #if CONFIG_P25_HOME_LAYOUTS
@@ -515,6 +555,10 @@ static bool consider(p25_follow_t *f, uint8_t op, bool unit, uint16_t ch, uint16
 	bool update = op != P25_OP_GRP_V_GRANT && op != P25_OP_UU_V_GRANT;
 	uint32_t hz;
 
+	bool cache = !unit && (c->flags & P25_FOLLOW_SKIP_ENC);
+	if (cache && enc_cache_match(f, ch, tg, has_svc && !(svc & P25_SVC_PROTECTED), now))
+		return false;
+
 	if (unit) {
 		if (f->manual_tg || (c->flags & P25_FOLLOW_NO_UNIT) || !c->unit_id || (dst != c->unit_id && src != c->unit_id))
 			return false;
@@ -538,10 +582,14 @@ static bool consider(p25_follow_t *f, uint8_t op, bool unit, uint16_t ch, uint16
 	if (has_svc && (svc & P25_SVC_PROTECTED) && (f->manual_tg || (c->flags & P25_FOLLOW_SKIP_ENC))) {
 		count(&f->view.enc_skip);
 		refuse(f, P25_REFUSE_ENC, tg);
-		f->left_ch = ch;
-		f->left_tg = tg;
-		f->left_why = LEAVE_ENC;
-		f->t_left = now;
+		if (cache) {
+			enc_cache_store(f, ch, tg, now);
+		} else {
+			f->left_ch = ch;
+			f->left_tg = tg;
+			f->left_why = LEAVE_ENC;
+			f->t_left = now;
+		}
 		return false;
 	}
 	if (!(i->flags & IDEN_VALID) || !(hz = chan_hz(f, ch))) {
@@ -601,8 +649,12 @@ static void leave(p25_follow_t *f, uint8_t why, uint32_t now)
 		f->hold_tg = f->view.tg;
 		f->t_hold = between_overs(f) ? f->t_state : now;	// our stay between overs was part of the hold
 	}
-	f->left_tg = keep ? f->view.tg : 0;
-	f->left_ch = keep ? f->left_ch : 0;
+	bool cached = why == LEAVE_ENC && !f->view.unit_call && f->view.tg &&
+		      (f->cfg->flags & P25_FOLLOW_SKIP_ENC);
+	if (cached)
+		enc_cache_store(f, f->left_ch, f->view.tg, now);
+	f->left_tg = keep && !cached ? f->view.tg : 0;
+	f->left_ch = keep && !cached ? f->left_ch : 0;
 	f->left_why = why;
 	f->look = false;
 	f->t_left = now;
@@ -1142,6 +1194,8 @@ static void on_block(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 			sys_block(f);
 		if (f->view.sysid != UINT16_MAX && f->view.sysid != m.u.site.sysid)
 			regroup_clear(f);
+		if (f->view.sysid != m.u.site.sysid || f->view.rfss != m.u.site.rfss || f->view.site != m.u.site.site)
+			enc_cache_clear(f);
 		f->view.sysid = m.u.site.sysid;
 		f->view.rfss = m.u.site.rfss;
 		f->view.site = m.u.site.site;
