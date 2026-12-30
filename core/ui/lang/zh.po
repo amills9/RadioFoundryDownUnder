@@ -3650,6 +3650,11 @@ msgid "License: "
 msgstr "许可： "
 
 #: core/ui/ui_menus.c
+msgctxt "ABOUT_BODY_DOWNUNDER_MAINTAINERS"
+msgid "Down Under maintainers:"
+msgstr "Down Under 维护者:"
+
+#: core/ui/ui_menus.c
 msgctxt "ABOUT_BODY_MAINTAINERS"
 msgid "Maintainers:"
 msgstr "维护者:"

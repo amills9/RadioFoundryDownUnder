@@ -5920,6 +5920,9 @@ static const ui_scr_def_t trim_screen = {
 // (tools/gen_about.py)
 
 static const char *const about_authors[] = RFOUNDRY_ABOUT_AUTHORS;
+#if RFOUNDRY_ABOUT_DOWNUNDER_COUNT
+static const char *const about_downunder[] = RFOUNDRY_ABOUT_DOWNUNDER;
+#endif
 static const char *const about_third[][2] = RFOUNDRY_ABOUT_THIRD_PARTY;
 static uint16_t about_first;	// first line shown
 static uint16_t about_max;	// the largest first line (from the last draw)
@@ -5928,7 +5931,7 @@ static uint16_t about_max;	// the largest first line (from the last draw)
 // the labels, and 35 for a translation's longer ones). A fixed size cut the last lines off where the lists are long.
 // The support info: the source and image lines and six hardware lines of a label and up to 30 characters
 // (a board with more loses the last license lines, not the support info)
-#define ABOUT_TEXT_MAX (296u + RFOUNDRY_ABOUT_LIST_BYTES + (CONFIG_FONT_AA ? 32u : 0u) + (CONFIG_LANG_ZH ? 48u : 0u) + \
+#define ABOUT_TEXT_MAX (296u + (RFOUNDRY_ABOUT_DOWNUNDER_COUNT ? 80u : 0u) + RFOUNDRY_ABOUT_LIST_BYTES + (CONFIG_FONT_AA ? 32u : 0u) + (CONFIG_LANG_ZH ? 48u : 0u) + \
 	(CONFIG_SUPPORT_INFO ? 352u : 0u))
 
 #if CONFIG_SUPPORT_INFO
@@ -6035,6 +6038,14 @@ static const char *about_text(void)
 	// The authors (the copyright line above) are everyone who has contributed: too many to list here, so the page
 	// names the maintainers (AUTHORS) and says where the contributors are listed. One maintainer per line, in AUTHORS
 	// order: a comma-joined list wraps mid-name on every display
+#if RFOUNDRY_ABOUT_DOWNUNDER_COUNT
+	sb_str(&b, TR(ABOUT_BODY_DOWNUNDER_MAINTAINERS, "Down Under maintainers:"));
+	for (unsigned i = 0; i < RFOUNDRY_ABOUT_DOWNUNDER_COUNT; i++) {
+		sb_chr(&b, '\n');
+		sb_str(&b, about_downunder[i]);
+	}
+	sb_str(&b, "\nRadioFoundry\n");
+#endif
 	sb_str(&b, RFOUNDRY_ABOUT_AUTHOR_COUNT > 1 ? TR(ABOUT_BODY_MAINTAINERS, "Maintainers:") :
 		TR(ABOUT_BODY_MAINTAINER, "Maintainer:"));
 	for (unsigned i = 0; i < RFOUNDRY_ABOUT_AUTHOR_COUNT; i++) {
