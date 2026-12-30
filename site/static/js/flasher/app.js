@@ -43,6 +43,7 @@ import { readBootKey } from "./bootkey.js";
 import { codecSegments, describedCodec, loadCodec, readCodec, saveCodec } from "./codecsave.js";
 import { FakeRadio, FakeVersionRadio, simulation, randomBytes, rng } from "./fake.js";
 import { t, tOr, num, LANG, ROOT, HOME, API, h, tNodes, download, filePicker, progressBar, updateArtwork, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning, keyedError } from "./dom.js";
+import { ROBOROO_LOOK } from "./mduv380/updateart.js";
 import { stepHistory } from "./stephistory.js";
 import * as c7ui from "./c7000ui.js";
 import * as atui from "./anytoneui.js";
@@ -3262,7 +3263,7 @@ function stubPanel(fallback, onDone, what, stockPicked = () => {}) {
 // install or update: after the write
 
 function rt3sUpdateArtwork(complete = false) {
-	return S.look === "rt3s" || S.now?.probe?.model === "rt3s" ? updateArtwork(complete) : null;
+	return S.look === ROBOROO_LOOK || S.now?.probe?.model === ROBOROO_LOOK ? updateArtwork(complete) : null;
 }
 
 function doneView() {
