@@ -178,10 +178,10 @@ test("the Contacts sidebar creates, assigns, filters, lists, deletes and undoes 
 	assert.deepEqual(dirtyFlags(p), [true, false, true]);
 	p.press("Codeplug File (.bin)");
 	assert.deepEqual(dirtyFlags(p), [true, false, true]);
-	assert.match(p.message(), /Agency groups are not saved/);
+	assert.match(p.message(), /Groups are not saved/);
 	p.press("For USB Network (codeplug.bin)");
 	assert.deepEqual(dirtyFlags(p), [true, false, true]);
-	assert.match(p.message(), /Agency groups are not saved/);
+	assert.match(p.message(), /Groups are not saved/);
 
 	groupButton("All Contacts").click();
 	const data = new Map();
@@ -308,11 +308,11 @@ test("agency metadata and image edits keep independent flags through binary and 
 	assert.deepEqual(dirtyFlags(p), [true, true, true]);
 	p.press("Codeplug File (.bin)");
 	assert.deepEqual(dirtyFlags(p), [true, false, true]);
-	assert.match(p.message(), /Agency groups are not saved/);
+	assert.match(p.message(), /Groups are not saved/);
 	p.set(p.model.contacts[0], "name", "Edited again");
 	p.press("For USB Network (codeplug.bin)");
 	assert.deepEqual(dirtyFlags(p), [true, false, true]);
-	assert.match(p.message(), /Agency groups are not saved/);
+	assert.match(p.message(), /Groups are not saved/);
 });
 
 test("YAML represents metadata, RX-list creation is an image edit, and clean groups stay clean in a binary save", async () => {
@@ -395,7 +395,7 @@ test("contacts-only CSV leaves an empty agency group dirty and warns", async () 
 	assert.match(text, /A TG/);
 	assert.equal(p.model.agencyGroups.length, 1);
 	assert.deepEqual(dirtyFlags(p), [true, false, true]);
-	assert.match(p.message(), /Agency groups are not saved/);
+	assert.match(p.message(), /Groups are not saved/);
 });
 
 test("unassigned contact additions, edits, and removal are image-only", async () => {
