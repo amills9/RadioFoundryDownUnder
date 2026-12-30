@@ -162,7 +162,9 @@ test("practice Update of each board a card covers: the running radio names its v
 const OTHER = COVERED.find((b) => b.id !== CARD.flash.board);
 
 test("RT3S update mode shows Roboroo during the write and after completion", async () => {
-	const p = await openPage("#sim=mduv380&radio=mduv380-rt3s");
+	const card = RADIOS.find((radio) => radio.looks?.some((look) => look.id === "rt3s"));
+	assert.ok(card, "the radio registry has an RT3S model");
+	const p = await openPage(`#sim=${card.id}&radio=${card.id}-rt3s`);
 	for (const label of ["5 W", "Next", "RadioFoundry", "Connect", "Skip Backup"])
 		await p.press(label, 120);
 	const fallback = p.root.all().find((el) => el.tagName === "DETAILS" && el.textContent.includes("Use Update Mode Instead"));
