@@ -722,7 +722,7 @@ void radio_core_start(void)
 	configASSERT(discovery_lock != NULL);
 #endif
 #if CONFIG_SIGNAL_FINDER
-	finder_lock = xSemaphoreCreateMutex();
+	finder_lock = RTOS_MUTEX();
 	configASSERT(finder_lock != NULL);
 #endif
 #if CONFIG_POCSAG
