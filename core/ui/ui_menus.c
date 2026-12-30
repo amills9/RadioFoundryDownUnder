@@ -6039,7 +6039,7 @@ static const char *about_text(void)
 	// names the maintainers (AUTHORS) and says where the contributors are listed. One maintainer per line, in AUTHORS
 	// order: a comma-joined list wraps mid-name on every display
 #if RFOUNDRY_ABOUT_DOWNUNDER_COUNT
-	sb_str(&b, TR(ABOUT_BODY_DOWNUNDER_MAINTAINERS, "Down Under maintainers:"));
+	sb_str(&b, TR(ABOUT_BODY_DOWNUNDER_MAINTAINERS, "DownUnder maintainers:"));
 	for (unsigned i = 0; i < RFOUNDRY_ABOUT_DOWNUNDER_COUNT; i++) {
 		sb_chr(&b, '\n');
 		sb_str(&b, about_downunder[i]);

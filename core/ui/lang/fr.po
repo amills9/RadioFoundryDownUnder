@@ -3649,8 +3649,8 @@ msgstr "Licence : "
 
 #: core/ui/ui_menus.c
 msgctxt "ABOUT_BODY_DOWNUNDER_MAINTAINERS"
-msgid "Down Under maintainers:"
-msgstr "Responsables Down Under :"
+msgid "DownUnder maintainers:"
+msgstr "Responsables DownUnder :"
 
 #: core/ui/ui_menus.c
 msgctxt "ABOUT_BODY_MAINTAINERS"

@@ -2518,7 +2518,7 @@ static void about_checks(void)
 				dmr = dmr || sim_run("expect:showsraw=HR_C6000", err, sizeof err);
 				checking = checking || sim_run("expect:shows=checking", err, sizeof err);
 #if RFOUNDRY_ABOUT_DOWNUNDER_COUNT
-				downunder |= sim_run("expect:shows=Down_Under", err, sizeof err);
+				downunder |= sim_run("expect:shows=DownUnder", err, sizeof err);
 				upstream |= sim_run("expect:shows=N4NQV", err, sizeof err);
 #endif
 				sim_run("down", err, sizeof err);

@@ -3651,8 +3651,8 @@ msgstr "许可： "
 
 #: core/ui/ui_menus.c
 msgctxt "ABOUT_BODY_DOWNUNDER_MAINTAINERS"
-msgid "Down Under maintainers:"
-msgstr "Down Under 维护者:"
+msgid "DownUnder maintainers:"
+msgstr "DownUnder 维护者:"
 
 #: core/ui/ui_menus.c
 msgctxt "ABOUT_BODY_MAINTAINERS"
