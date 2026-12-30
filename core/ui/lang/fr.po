@@ -3648,6 +3648,11 @@ msgid "License: "
 msgstr "Licence : "
 
 #: core/ui/ui_menus.c
+msgctxt "ABOUT_BODY_DOWNUNDER_MAINTAINERS"
+msgid "DownUnder maintainers:"
+msgstr "Responsables DownUnder :"
+
+#: core/ui/ui_menus.c
 msgctxt "ABOUT_BODY_MAINTAINERS"
 msgid "Maintainers:"
 msgstr "Mainteneurs :"
