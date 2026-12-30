@@ -27,8 +27,8 @@ function pencil() {
 // A column: {key, label, type: "text" | "number" | "select" | "bool", get(row), set(row, value) -> error string or
 // undefined, format(value), options(row) -> [[value, label]], width, readOnly}
 export class Grid {
-	constructor({ columns, rows, onChange, onSelect, onOpen, t, empty = "" }) {
-		Object.assign(this, { columns, rows, onChange, onSelect, onOpen, t, empty });
+	constructor({ columns, rows, onChange, onSelect, onOpen, onDragStart, t, empty = "" }) {
+		Object.assign(this, { columns, rows, onChange, onSelect, onOpen, onDragStart, t, empty });
 		this.filter = "";
 		this.sort = null;	// {key, dir}
 		this.selected = new Set();
@@ -114,7 +114,11 @@ export class Grid {
 				},
 			});
 			check.checked = this.selected.has(r);
-			const tr = h("tr", { "data-i": i, class: this.selected.has(r) ? "selected" : "" }, h("td", { class: "grid-check" }, check));
+			const tr = h("tr", {
+				"data-i": i, class: this.selected.has(r) ? "selected" : "",
+				draggable: this.onDragStart ? "true" : null,
+				ondragstart: this.onDragStart ? (event) => this.onDragStart(r, event) : null,
+			}, h("td", { class: "grid-check" }, check));
 			if (this.onOpen) tr.append(h("td", { class: "grid-open" }, h("button", { type: "button", class: "btn-quiet", "aria-label": this.t("editor.grid.open"), title: this.t("editor.grid.open"), onclick: () => this.onOpen(r) }, pencil())));
 			this.columns.forEach((c, j) => {
 				// locked for this row only (another mode's field, a system's frequencies): grayed as not applying

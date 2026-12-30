@@ -18,6 +18,7 @@ import { parseTone, nameBytes } from "./fields.js";
 import { readHeader } from "./iddb.js";
 import { decodeArea, keyValid, recordValid, KEYS, RECORD_KEYS } from "./kv.js";
 import { decodeModes, encodeModes, syncModes, removeModes, validateModes, MODE_LIMITS } from "./channelmodes.js";
+import { ensureAgencyGroups, deleteAgencyGroup, agencyGroupContacts, AgencyGroupError } from "./agencygroups.js";
 
 const REFS = ["contact", "rxList", "aprs"];
 
@@ -26,6 +27,7 @@ export function decode(image) {
 	const m = {
 		general: decodeGeneral(b),
 		channels: [], vfo: [], zones: [], contacts: [], rxLists: [], dtmfContacts: [], aprs: [], systems: [],
+		agencyGroups: [], agencyGroupNext: 1,
 		iddb: readHeader(b),
 		base: image,
 		opened: image,	// what the user's edits are counted from: as opened or read, then as the last write left the model
@@ -70,6 +72,7 @@ export function decode(image) {
 		const last = String.fromCharCode(...b.subarray(LUCZ, LUCZ + 4)) === "LUCZ" ? b[LUCZ + 4 + slot] : 0;
 		m.zones.push({ name: z.name, channels: z.channels.map((x) => find(m.channels, x)), slot, last });
 	}
+	ensureAgencyGroups(m);
 	return m;
 }
 
@@ -336,8 +339,30 @@ export function newContact(fields = {}) {
 	return { number: null, name: "", id: 0, type: "group", timeslot: 0, ...fields };
 }
 
+// A snapshot of one agency's group-call contacts as an RX group list. The list is independent of later agency edits.
+export function createRxListFromAgency(m, group, name = null) {
+	const found = (m.agencyGroups ?? []).find((g) => String(g.id) === String(group?.id ?? group));
+	if (!found) throw new AgencyGroupError("unknown_group");
+	const contacts = agencyGroupContacts(m, found).filter((c) => c.type === "group");
+	if (contacts.length > LIMITS.rxListContacts) {
+		throw new AgencyGroupError("rx_list_contacts_too_many", { max: LIMITS.rxListContacts, count: contacts.length });
+	}
+	if (m.rxLists.length >= LIMITS.rxLists) throw new AgencyGroupError("rx_list_limit", { max: LIMITS.rxLists });
+	name = String(name ?? found.name).trim();
+	if (!name) throw new AgencyGroupError("no_name");
+	if (nameBytes(name) > LIMITS.name) throw new AgencyGroupError("rx_list_name_too_long", { max: LIMITS.name });
+	const list = { number: null, name, contacts: contacts.slice() };
+	m.rxLists.push(list);
+	assignNumbers(m.rxLists, LIMITS.rxLists);
+	return list;
+}
+
 // Remove records and every reference to them
 export function remove(m, table, items) {
+	if (table === "agencyGroups") {
+		for (const group of items) deleteAgencyGroup(m, group);
+		return;
+	}
 	const gone = new Set(items);
 	m[table] = m[table].filter((x) => !gone.has(x));
 	removeModes(m, table, gone);

@@ -96,8 +96,8 @@ test("multisite roaming survives file import and write preparation with receive-
 // the write already sent
 test("a write saves the draft with the baseline it moved", () => {
 	const body = app.slice(app.indexOf("function writeChosen("), app.indexOf("function undo("));
-	assert.match(body, /written\(S\.model, img\);[^]*S\.dirty = false;\s*draftNow\(\);/);
-	assert.match(app, /saveDraft\(\{[^}]*opened: identityBytes\(S\.model\.opened\)/);
+	assert.match(body, /written\(S\.model, img\);[^]*S\.imageDirty = false;\s*syncDirty\(\);(?:\s*if \(legacyDirty\) \{[^]*?\})?\s*draftNow\(\);/);
+	assert.match(app, /saveDraft\(draftWithMetadata\(S\.model, \{[^}]*opened: identityBytes\(S\.model\.opened\)/);
 	assert.match(app, /S\.model\.opened = withIdentity\(S\.model\.opened, draft\.opened\);/);
 });
 

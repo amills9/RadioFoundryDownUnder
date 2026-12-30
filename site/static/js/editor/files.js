@@ -6,6 +6,7 @@
 import { TFTP_SIZE } from "../codeplug/image.js";
 import { recordSize, extent, convert, readHeader } from "../codeplug/iddb.js";
 import { savedSize } from "../codeplug/detect.js";
+import { agencyGroupsMetadata, clearAgencyGroups, importAgencyGroups } from "../codeplug/agencygroups.js";
 
 export { openFile, fromBytes, imageFrom, areaUnreadable, dropUnreadable, FileError } from "../codeplug/open.js";
 
@@ -62,6 +63,22 @@ async function tx(mode, fn, store = STORE) {
 		t.oncomplete = () => resolve(req?.result);
 		t.onerror = () => reject(t.error);
 	});
+}
+
+// Agency groups are editor metadata, not records in the radio image. Keep their snapshot beside the bytes so a
+// metadata-only edit survives a reload. Drafts made before this field existed still restore as plain codeplugs.
+export function draftWithMetadata(model, draft) {
+	const metadataDirty = draft.metadataDirty ?? false;
+	return { ...draft, imageDirty: draft.imageDirty ?? (draft.dirty && !metadataDirty), metadataDirty,
+		agencyGroups: agencyGroupsMetadata(model) };
+}
+
+export function restoreDraftMetadata(model, draft) {
+	if (draft && Object.prototype.hasOwnProperty.call(draft, "agencyGroups")) {
+		clearAgencyGroups(model);
+		importAgencyGroups(model, draft.agencyGroups, { note: () => {} });
+	}
+	return model;
 }
 
 export async function saveDraft(draft) {

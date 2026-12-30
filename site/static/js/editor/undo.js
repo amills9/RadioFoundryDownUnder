@@ -6,7 +6,7 @@
 // under the model (base, which holds the DMR ID database) is kept by reference: a change to it puts a new image in
 // place, never edits the old one.
 
-const TABLES = ["channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems"];
+const TABLES = ["channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "agencyGroups"];
 const LIMIT = 100;
 
 function snapshot(m) {
@@ -18,7 +18,7 @@ function snapshot(m) {
 	}
 	for (const v of m.vfo) if (v) objects.set(v, copy(v));
 	return { tables, objects, general: { ...m.general }, modeSettings: { ...m.modeSettings }, base: m.base, opened: m.opened,
-		iddb: m.iddb };
+		iddb: m.iddb, agencyGroupNext: m.agencyGroupNext };
 }
 
 function copy(r) {
@@ -38,6 +38,7 @@ function restore(m, s) {
 	m.base = s.base;
 	m.opened = s.opened;	// what the edits were counted from then: an undone edit is no edit
 	m.iddb = s.iddb;
+	m.agencyGroupNext = s.agencyGroupNext;
 }
 
 export class History {
@@ -52,10 +53,12 @@ export class History {
 	}
 
 	// Call before changing m
-	record(m, label = "") {
-		this.past.push({ s: snapshot(m), label });
+	record(m, label = "", kind = "image") {
+		const entry = { s: snapshot(m), label, kind };
+		this.past.push(entry);
 		if (this.past.length > LIMIT) this.past.shift();
 		this.future = [];
+		return entry;
 	}
 
 	// Drop the last record() when the change it guarded didn't happen
@@ -74,7 +77,8 @@ export class History {
 	undo(m) {
 		const e = this.past.pop();
 		if (!e) return null;
-		this.future.push({ s: snapshot(m), label: e.label });
+		this.future.push({ s: snapshot(m), label: e.label, kind: e.kind });
+		this.lastKind = e.kind;
 		restore(m, e.s);
 		return e.label;
 	}
@@ -82,7 +86,8 @@ export class History {
 	redo(m) {
 		const e = this.future.pop();
 		if (!e) return null;
-		this.past.push({ s: snapshot(m), label: e.label });
+		this.past.push({ s: snapshot(m), label: e.label, kind: e.kind });
+		this.lastKind = e.kind;
 		restore(m, e.s);
 		return e.label;
 	}

@@ -9,6 +9,7 @@
 import { parseFreq, parseTone, mhz } from "./fields.js";
 import { LIMITS, POWER_NAMES, CALL_TYPES, validDtmf } from "./records.js";
 import { newChannel, newContact, remove, assignNumbers } from "./model.js";
+import { AGENCY_GROUPS_VERSION, agencyGroupName, agencyGroupsMetadata, cleanupAgencyGroups, hasAgencyGroupMetadata, importAgencyGroups } from "./agencygroups.js";
 
 // --- RFC 4180 ---
 
@@ -276,6 +277,20 @@ export const TABLES = {
 			c("ID", "id", asInt(1, 0xFFFFFF), undefined, ["DMR ID", "Call ID", "Radio ID", "TG", "Talkgroup"]),
 			c("Call Type", "type", asWord(TYPES, "group"), (r) => TYPES[r.type], ["Type"]),
 			c("Timeslot", "timeslot", asInt(0, 2, 0), (r) => r.timeslot || "", ["TS", "Timeslot Override"]),
+			{ header: "Agency Group", aliases: ["Agency", "Group"], key: "agencyGroup",
+				get: (r, m) => agencyGroupName(m, r),
+				set: (r, s, m) => {
+					const name = s.trim();
+					if (!name) {
+						delete r.agencyGroup;
+						return;
+					}
+					const groups = m.agencyGroups ?? [];
+					const exact = groups.filter((g) => g.name === name);
+					const hits = exact.length ? exact : groups.filter((g) => g.name.toLowerCase() === name.toLowerCase());
+					if (hits.length !== 1) throw new Bad(hits.length ? "ambiguous_ref" : "unknown_ref", { name });
+					r.agencyGroup = String(hits[0].id);
+				} },
 		],
 		create: () => newContact(),
 		required: ["name", "id"],
@@ -468,7 +483,7 @@ export function detect(text) {
 
 // Import one table's CSV into m (changed in place). Returns {table, added, updated, removed, problems, unknown}
 // or throws Bad("not_a_table") when no table's columns match.
-export function importTable(m, text, table = detect(text)) {
+export function importTable(m, text, table = detect(text), options = {}) {
 	if (!table) throw new Bad("not_a_table");
 	const spec = TABLES[table];
 	const rows = parse(text);
@@ -478,21 +493,28 @@ export function importTable(m, text, table = detect(text)) {
 	const hasNumber = keys.has("number");
 	const old = m[table];
 	const taken = new Set();
-	const out = [];
-	let added = 0, updated = 0;
+	const out = [], sourceRows = [];
+	let added = 0, updated = 0, sourceIndex = 0;
 	for (let i = 1; i < rows.length; i++) {
 		const row = rows[i];
 		if (row.every((v) => !v.trim())) continue;
+		sourceIndex++;
 		const cell = (key) => {
 			const f = found.find((x) => x.col.key === key);
 			return f ? row[f.index] ?? "" : undefined;
 		};
 		// the record this row stands for: same number, else same name, else a new one
-		let rec = null;
+		let rec = null, oldRecord = null;
 		const nText = hasNumber ? cell("number").trim() : "";
-		if (nText) rec = old.find((x) => !taken.has(x) && String(x.number) === nText) || null;
+		if (nText) {
+			oldRecord = old.find((x) => !taken.has(x) && String(x.number) === nText) || null;
+			rec = oldRecord;
+		}
 		const nameText = (cell("name") ?? "").trim();
-		if (!rec && nameText) rec = old.find((x) => !taken.has(x) && x.name === nameText) || null;
+		if (!rec && nameText) {
+			oldRecord = old.find((x) => !taken.has(x) && x.name === nameText) || null;
+			rec = oldRecord;
+		}
 		const fresh = !rec;
 		if (fresh) rec = spec.create();
 		else taken.add(rec);
@@ -505,6 +527,7 @@ export function importTable(m, text, table = detect(text)) {
 				set.add(col.key);
 			} catch (e) {
 				if (!(e instanceof Bad)) throw e;
+				if (table === "contacts" && col.key === "agencyGroup" && options.ignoreAgencyGroup) continue;
 				bad.add(col.key);
 				// a new record without a usable required value (name, frequency, ID) would only be a default; skip it.
 				// A strict column may be missing or blank, but a bad value in it skips a new record too
@@ -520,8 +543,18 @@ export function importTable(m, text, table = detect(text)) {
 		if (skip) continue;
 		if (fresh && spec.fresh) spec.fresh(work, set, bad);
 		Object.assign(rec, work);
+		if (table === "contacts" && set.has("agencyGroup") && work.agencyGroup == null) delete rec.agencyGroup;
 		if (fresh) added++;
 		else updated++;
+		if (table === "contacts") {
+			const oldNumber = oldRecord ? (oldRecord.number ?? old.indexOf(oldRecord) + 1) : null;
+			const positionalOld = !nText && !oldRecord ? old[sourceIndex - 1] : null;
+			const positionalNumber = positionalOld ? (positionalOld.number ?? sourceIndex) : null;
+			const fileNumber = hasNumber && nText && Number.isInteger(Number(nText)) ? Number(nText) : (oldNumber ?? positionalNumber ?? sourceIndex);
+			const source = { record: rec, fileNumber };
+			Object.defineProperty(source, "oldRecord", { value: oldRecord });
+			sourceRows.push(source);
+		}
 		out.push(rec);
 	}
 	const gone = old.filter((x) => !taken.has(x));
@@ -530,20 +563,113 @@ export function importTable(m, text, table = detect(text)) {
 	// rows the file numbered twice keep the first; the rest get free numbers
 	if (table !== "zones") assignNumbers(out, LIMITS[table]);
 	if (out.length > LIMITS[table]) problems.push({ row: 0, column: "", code: "too_many", params: { max: LIMITS[table], count: out.length } });
-	return { table, added, updated, removed: gone.length, problems, unknown };
+	const result = { table, added, updated, removed: gone.length, problems, unknown };
+	if (table === "contacts") Object.defineProperty(result, "sourceRows", { value: sourceRows });
+	return result;
 }
 
 // Several tables (the .zip export): [{name, text}] in dependency order. Files that match no table are listed.
+const isAgencyGroupsFile = (f) => /(?:^|\/)agency-groups\.json$/i.test(f.name || "");
+
+function fileText(f) {
+	if (typeof f.text === "string") return f.text;
+	if (typeof f.data === "string") return f.data;
+	return f.data ? decodeText(f.data) : "";
+}
+
+function oneName(contacts, name) {
+	const exact = contacts.filter((c) => c.name === name);
+	if (exact.length === 1) return exact[0];
+	const loose = exact.length ? exact : contacts.filter((c) => String(c.name).toLowerCase() === name.toLowerCase());
+	return loose.length === 1 ? loose[0] : null;
+}
+
+function resolveImportedContact(m, oldContacts, sourceRows, ref) {
+	if (ref && typeof ref === "object") {
+		if (m.contacts.includes(ref)) return ref;
+		if (ref.ref != null) return resolveImportedContact(m, oldContacts, sourceRows, ref.ref);
+		if (ref.contact != null) return resolveImportedContact(m, oldContacts, sourceRows, ref.contact);
+		if (ref.number != null) {
+			const hit = resolveImportedContact(m, oldContacts, sourceRows, ref.number);
+			if (hit) return hit;
+		}
+		if (ref.name != null) return resolveImportedContact(m, oldContacts, sourceRows, String(ref.name));
+		if (ref.id != null) return m.contacts.find((c) => String(c.id) === String(ref.id)) || null;
+		return null;
+	}
+	const s = String(ref ?? "").trim();
+	if (!s) return null;
+	const number = /^#?(\d+)$/.exec(s);
+	if (number) {
+		const n = String(Number(number[1]));
+		const old = oldContacts.find((c) => String(c.number) === n) ||
+			(oldContacts.every((c) => c.number == null) ? oldContacts[Number(number[1]) - 1] : null);
+		const byOld = old ? sourceRows.find((row) => row.oldRecord === old) : null;
+		if (byOld) return m.contacts.includes(byOld.record) ? byOld.record : null;
+		if (old && m.contacts.includes(old)) return old;
+		if (old) return null;
+		const byFile = sourceRows.find((row) => String(row.fileNumber) === n);
+		if (byFile && (!old || !byFile.oldRecord)) return m.contacts.includes(byFile.record) ? byFile.record : null;
+		const current = m.contacts.find((c) => String(c.number) === n);
+		if (current) return current;
+		if (!oldContacts.length && m.contacts.every((c) => c.number == null)) return m.contacts[Number(number[1]) - 1] || null;
+		return null;
+	}
+	const old = oneName(oldContacts, s);
+	if (old) {
+		const byOld = sourceRows.find((row) => row.oldRecord === old);
+		if (byOld) return m.contacts.includes(byOld.record) ? byOld.record : null;
+		if (!m.contacts.includes(old)) return null;
+		return old;
+	}
+	return oneName(m.contacts, s);
+}
+
 export function importAll(m, files) {
-	const results = [], skipped = [];
-	const tagged = files.map((f) => ({ ...f, table: detect(f.text) }));
-	for (const table of ORDER) for (const f of tagged.filter((x) => x.table === table)) results.push({ name: f.name, ...importTable(m, f.text, table) });
+	const results = [], skipped = [], sourceRows = [];
+	const oldContacts = (m.contacts ?? []).slice();
+	const sidecar = files.find(isAgencyGroupsFile);
+	let metadata = null, groupData = null, applyAssignments = false;
+	if (sidecar) {
+		const problems = [];
+		const note = (code, params = {}) => problems.push({ row: 0, column: "", code, params });
+		let parsed = false;
+		try {
+			groupData = JSON.parse(fileText(sidecar).replace(/^\uFEFF/, ""));
+			parsed = true;
+		} catch { note("agency_group_invalid"); }
+		metadata = { name: sidecar.name, table: null, metadata: true, added: 0, updated: 0, removed: 0, problems, unknown: [] };
+		if (parsed) {
+			importAgencyGroups(m, groupData, { assignments: false, clearAssignments: false, note });
+			applyAssignments = !!groupData && typeof groupData === "object" && !Array.isArray(groupData) &&
+				Number(groupData.version) === AGENCY_GROUPS_VERSION && Array.isArray(groupData.groups);
+		}
+	}
+	const tagged = files.filter((f) => f !== sidecar).map((f) => {
+		const text = fileText(f);
+		return { ...f, text, table: detect(text) };
+	});
+	for (const table of ORDER) for (const f of tagged.filter((x) => x.table === table)) {
+		const result = importTable(m, f.text, table, { ignoreAgencyGroup: applyAssignments });
+		if (table === "contacts" && result.sourceRows) sourceRows.push(...result.sourceRows);
+		results.push({ name: f.name, ...result });
+	}
 	for (const f of tagged) if (!f.table) skipped.push(f.name);
-	return { results, skipped };
+	if (applyAssignments) {
+		importAgencyGroups(m, groupData, {
+			groups: false, assignments: true, clearAssignments: true, validate: false,
+			contactRef: (ref) => resolveImportedContact(m, oldContacts, sourceRows, ref),
+			note: (code, params = {}) => metadata.problems.push({ row: 0, column: "", code, params }),
+		});
+	}
+	cleanupAgencyGroups(m);
+	return metadata ? { results, skipped, metadata } : { results, skipped };
 }
 
 export function exportAll(m) {
-	return ORDER.map((table) => ({ name: TABLES[table].file, data: "﻿" + exportTable(m, table) }));
+	const files = ORDER.map((table) => ({ name: TABLES[table].file, data: "﻿" + exportTable(m, table) }));
+	if (hasAgencyGroupMetadata(m)) files.push({ name: "agency-groups.json", data: JSON.stringify(agencyGroupsMetadata(m), null, 2) + "\n" });
+	return files;
 }
 
 export { Bad as CsvError };

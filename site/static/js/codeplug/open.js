@@ -109,11 +109,14 @@ export async function openFile(name, bytes, { radios = null } = {}) {
 		// a radio backup, or the editor's own .zip of CSV tables
 		const entries = await unzip(bytes);
 		if (bundleFolder(entries) === null) {
-			const files = [...entries].filter(([n]) => /\.csv$/i.test(n)).map(([n, d]) => ({ name: n.replace(/^.*\//, ""), text: decodeText(d) }));
+			const files = [...entries].filter(([n]) => /\.csv$/i.test(n) || /(?:^|\/)agency-groups\.json$/i.test(n)).map(([n, d]) => ({ name: n.replace(/^.*\//, ""), text: decodeText(d) }));
 			if (!files.length) throw new FileError("unknown_file", fileFacts(name, bytes, { entries: entries.size, types: [...new Set([...entries.keys()].map(extOf))].slice(0, 10) }));
 			return { kind: "csv-set", files };
 		}
 		return fromBundle(await openBundle(bytes), radios);
+	}
+	if (/(?:^|\/)agency-groups\.json$/i.test(name)) {
+		return { kind: "csv-set", files: [{ name: name.replace(/^.*\//, ""), text: decodeText(bytes) }] };
 	}
 	if (/\.ya?ml$/i.test(name)) return { kind: "yaml", text: new TextDecoder().decode(bytes) };
 	if (/\.(csv|txt)$/i.test(name)) {

@@ -11,6 +11,7 @@ import { refNumber, listenBand, followListen } from "../codeplug/model.js";
 import { keyValid } from "../codeplug/kv.js";
 import { kindRow, kindName, offeredKinds } from "../codeplug/modes.js";
 import { setKind } from "../codeplug/channelmodes.js";
+import { agencyGroupId, agencyGroupName, assignAgencyGroup, AgencyGroupError } from "../codeplug/agencygroups.js";
 import { specField } from "./modefields.js";
 import { combo, comboText } from "./combo.js";
 
@@ -229,6 +230,26 @@ export function columns(table, m, t, { features = null } = {}) {
 			col("id", "editor.col.id", "text", int(1, 0xFFFFFF)(t), { numeric: true, readOnly: false }),
 			col("type", "editor.col.call_type", "select", pick, { options: () => [["group", t("editor.call.group")], ["private", t("editor.call.private")], ["all", t("editor.call.all")]] }),
 			col("timeslot", "editor.col.ts_override", "select", pick, { options: () => [[0, t("editor.none")], [1, "1"], [2, "2"]] }),
+			col("agencyGroup", "editor.col.agency_group", "select", pick, {
+				get: (r) => agencyGroupId(r) || "",
+				options: (r) => {
+					const id = agencyGroupId(r);
+					const groups = (m.agencyGroups ?? []).map((g) => [String(g.id), g.name]);
+					const out = [["", t("editor.none")], ...groups];
+					if (id != null && id !== "" && !groups.some(([gid]) => gid === String(id))) out.push([String(id), t("editor.missing", { n: id })]);
+					return out;
+				},
+				format: (v, r) => agencyGroupName(m, r),
+				sortValue: (r) => agencyGroupName(m, r),
+				set: (r, v) => {
+					try {
+						assignAgencyGroup(m, r, v || null);
+					} catch (error) {
+						if (!(error instanceof AgencyGroupError)) throw error;
+						return t(`editor.agency.err.${error.code}`, error.params);
+					}
+				},
+			}),
 		];
 	case "rxLists":
 		return [

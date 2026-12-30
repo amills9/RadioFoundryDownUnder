@@ -9,6 +9,7 @@ import { equal } from "../flasher/bytes.js";
 import { SerialStream, serialSupported, choosePort, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js";
 import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS } from "../codeplug/image.js";
 import { decode, encode, empty, remove, moveTo, movePlan, written, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
+import { agencyGroupId, assignAgencyGroup } from "../codeplug/agencygroups.js";
 import { LIMITS, aprsForOlder, decodeGeneral } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepFor, identityDiffers, identityBytes, withIdentity, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
@@ -24,7 +25,7 @@ import { History } from "./undo.js";
 import { bulkColumns, columns, channelForm, formDialog, membersDialog, refLabel, parseAreaKey } from "./views.js";
 import { systemsTab, systemsShown, modeSettingsPart } from "./modesview.js";
 import { syncModes, unitIds, unitIdsSent, countSecrets, withoutSecrets } from "../codeplug/channelmodes.js";
-import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, areaUnreadable, dropUnreadable, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage } from "./files.js";
+import { openFile, saveBytes, tftpBytes, datedName, FileError, imageFrom, areaUnreadable, dropUnreadable, saveDraft, loadDraft, clearDraft, saveRadioImage, loadRadioImage, draftWithMetadata, restoreDraftMetadata } from "./files.js";
 import { extensions } from "./extensions.js";
 import "./parts.js";
 import { PAGER_ALIAS_HEADER, PAGER_BANK_COUNT, PAGER_BANK_SIZE, encodeAliasBank, readAliasBanks, activeAliasBank, writeAliasBank } from "../codeplug/pageraliases.js";
@@ -41,6 +42,8 @@ const S = {
 	history: new History(),
 	fileName: "codeplug",
 	dirty: false,
+	imageDirty: false,
+	metadataDirty: false,
 	tab: "channels",
 	grid: null,
 	radios: [],
@@ -50,6 +53,9 @@ const S = {
 	iddbChanged: false,
 	sim: location.hash.startsWith("#sim"),		// #sim-foreign: a radio still holding stock data in its settings area
 	filter: {},
+	agencyGroup: "all",
+	agencyGroupExpanded: new Set(),
+	sidebar: null,
 };
 
 const root = document.getElementById("editor");
@@ -67,10 +73,15 @@ function load(model, name, { fromRadio = false } = {}) {
 	S.areaSource = fromRadio ? S.conn : null;
 	S.fileName = name;
 	S.history.reset();
+	S.imageDirty = false;
+	S.metadataDirty = false;
 	S.dirty = false;
 	S.iddbChanged = false;
 	S.iddbSkipped = null;
 	S.grid = null;	// its columns hold the records of the codeplug it was built for
+	S.agencyGroup = "all";
+	S.agencyGroupExpanded = new Set();
+	S.sidebar = null;
 	if (!fromRadio && S.conn) S.conn.dbKnown = false;
 	refresh();
 	draftSoon();
@@ -78,18 +89,61 @@ function load(model, name, { fromRadio = false } = {}) {
 
 // Run fn as one undoable change. A channel it left in a listen band (an import, a pasted RX) gets TX on RX in the same
 // step, as decode gives a loaded one
-function change(label, fn) {
-	S.history.record(S.model, label);
+function syncDirty() {
+	S.dirty = S.imageDirty || S.metadataDirty;
+}
+
+function reconcileDirty() {
+	if (S.dirty && !S.imageDirty && !S.metadataDirty) {
+		S.imageDirty = true;
+		syncDirty();
+	}
+}
+
+const agencyContactKeys = new WeakMap();
+let agencyContactKeyCounter = 0;
+
+function agencyContactKey(contact) {
+	if (!agencyContactKeys.has(contact)) agencyContactKeys.set(contact, ++agencyContactKeyCounter);
+	return agencyContactKeys.get(contact);
+}
+
+function agencyMetadataSnapshot(m) {
+	const assignments = (m.contacts ?? [])
+		.filter((c) => agencyGroupId(c) != null)
+		.map((c) => [agencyContactKey(c), agencyGroupId(c)])
+		.sort((a, b) => a[0] - b[0]);
+	return {
+		groups: JSON.stringify({
+			agencyGroupNext: m.agencyGroupNext,
+			groups: (m.agencyGroups ?? []).map((g) => [g.id, g.name]),
+		}),
+		assignments: JSON.stringify(assignments),
+	};
+}
+
+function change(label, fn, kind = "image") {
+	const metadata = agencyMetadataSnapshot(S.model);
+	const entry = S.history.record(S.model, label, kind);
 	const r = fn();
 	if (r === false) {
 		S.history.cancel();
 		return false;
 	}
+	const after = agencyMetadataSnapshot(S.model);
+	const assignmentsChanged = metadata.assignments !== after.assignments;
+	if (entry.kind !== "metadata" && (metadata.groups !== after.groups || assignmentsChanged)) entry.kind = "both";
 	for (const c of S.model.channels) followListen(c);
-	S.dirty = true;
+	if (entry.kind === "metadata" || entry.kind === "both") S.metadataDirty = true;
+	if (entry.kind !== "metadata") S.imageDirty = true;
+	syncDirty();
 	refresh();
 	draftSoon();
 	return true;
+}
+
+function changeMetadata(label, fn) {
+	return change(label, fn, "metadata");
 }
 
 let draftTimer = null;
@@ -99,9 +153,12 @@ function draftSoon() {
 }
 function draftNow() {
 	clearTimeout(draftTimer);
+	reconcileDirty();
 	try {
 		// with what the user's identity edits are counted from (keepFor)
-		saveDraft({ bytes: saveBytes(encode(S.model)), opened: identityBytes(S.model.opened), name: S.fileName, dirty: S.dirty, at: new Date().toISOString() });
+		const bytes = saveBytes(encode(S.model));
+		saveDraft(draftWithMetadata(S.model, { bytes, opened: identityBytes(S.model.opened), name: S.fileName, dirty: S.dirty,
+			imageDirty: S.imageDirty, metadataDirty: S.metadataDirty, at: new Date().toISOString() }));
 	} catch {
 		// an invalid model can't be encoded yet; the next change saves it
 	}
@@ -151,6 +208,16 @@ function refresh() {
 	const conn = S.conn ? t("editor.status.connected", { radio: S.conn.radio.name }) : "";
 	status.textContent = [S.fileName, S.dirty ? t("editor.status.unsaved") : t("editor.status.saved"), conn].filter(Boolean).join(" · ");
 	renderView(p);
+	S.sidebar?.update?.();
+}
+
+function tableRows(tab) {
+	const rows = S.model[tab] ?? [];
+	if (tab !== "contacts" || S.agencyGroup === "all") return rows;
+	return rows.filter((c) => {
+		const id = agencyGroupId(c);
+		return S.agencyGroup === "unassigned" ? id == null : String(id) === S.agencyGroup;
+	});
 }
 
 function show(tab) {
@@ -168,7 +235,7 @@ function renderToolbar(errors) {
 	save.addEventListener("click", (e) => {
 		if (e.target.closest(".ed-menu-list button")) save.open = false;
 	});
-	const input = h("input", { type: "file", accept: ".bin,.zip,.yaml,.yml,.csv,.txt,.g77", hidden: true, onchange: async () => {
+	const input = h("input", { type: "file", accept: ".bin,.zip,.yaml,.yml,.csv,.txt,.g77,.json", hidden: true, onchange: async () => {
 		const f = input.files?.[0];
 		input.value = "";
 		if (f) await openPicked(f.name, new Uint8Array(await f.arrayBuffer()));
@@ -189,6 +256,7 @@ function renderToolbar(errors) {
 
 function renderView(p) {
 	const tab = S.tab;
+	if (tab !== "contacts") S.sidebar = null;
 	if (tab === "radio") return view.replaceChildren(radioTab());
 	if (tab === "pagerAliases") return view.replaceChildren(pagerAliasesTab());
 	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
@@ -198,15 +266,18 @@ function renderView(p) {
 	if (S.grid && S.grid.table === tab) {
 		// the modes offered follow the radio connected and the channels
 		S.grid.g.columns = columns(tab, S.model, t, { features: features() });
-		S.grid.g.setRows(S.model[tab]);
+		S.grid.g.setRows(tableRows(tab));
 		S.grid.update();
 		return;
 	}
+	const sidebar = tab === "contacts" ? extensions.contactsSidebar?.(api()) : null;
+	if (tab === "contacts") S.sidebar = sidebar;
 	const g = new Grid({
-		columns: columns(tab, S.model, t, { features: features() }), rows: S.model[tab], t, empty: t(`editor.empty.${tab}`),
+		columns: columns(tab, S.model, t, { features: features() }), rows: tableRows(tab), t, empty: t(`editor.empty.${tab}`),
 		onChange: (row, col, value) => {
 			let err = null;
-			change(t("editor.undo.edit"), () => {
+			const edit = col.key === "agencyGroup" ? changeMetadata : change;
+			edit(t("editor.undo.edit"), () => {
 				err = col.set(row, value);
 				return err ? false : undefined;
 			});
@@ -214,6 +285,14 @@ function renderView(p) {
 		},
 		onSelect: () => S.grid?.update(),
 		onOpen: tab === "channels" || tab === "zones" || tab === "rxLists" ? (r) => openRecord(tab, r) : null,
+		...(tab === "contacts" ? { onDragStart: (row, e) => {
+			const selected = S.grid?.g.selection() || [];
+			const rows = selected.includes(row) ? selected : [row];
+			const text = JSON.stringify(rows.map((r) => r.number));
+			if (!e.dataTransfer) return;
+			e.dataTransfer.setData("application/x-rfoundry-contact-numbers", text);
+			e.dataTransfer.setData("text/plain", text);
+		} } : {}),
 	});
 	g.filter = S.filter[tab] || "";
 	g.render();
@@ -226,7 +305,11 @@ function renderView(p) {
 	const update = () => actions.replaceChildren(...tableActions(tab, g));
 	S.grid = { table: tab, g, update };
 	update();
-	view.replaceChildren(h("div", { class: "ed-bar" }, actions, filter), g.el);
+	const bar = h("div", { class: "ed-bar" }, actions, filter);
+	if (sidebar) {
+		view.replaceChildren(h("div", { class: "ed-contacts-layout" }, sidebar.el,
+			h("div", { class: "ed-contacts-main" }, bar, g.el)));
+	} else view.replaceChildren(bar, g.el);
 }
 
 function tableActions(tab, g) {
@@ -398,7 +481,8 @@ function bulkSet(tab, g) {
 		const c = cols[pickCol.selectedIndex];
 		const v = c.type === "select" ? input._opts[input.selectedIndex][0] : c.type === "bool" ? input.value === "1" : input.value;
 		let err = null;
-		change(t("editor.undo.edit"), () => {
+		const edit = c.key === "agencyGroup" ? changeMetadata : change;
+		edit(t("editor.undo.edit"), () => {
 			for (const r of rows) {
 				err = c.set(r, v);
 				if (err) return false;
@@ -797,18 +881,27 @@ function dropKeysNotice() {
 
 // whole: false when the file leaves out keys or edits: unsaved changes then stay unsaved. lost: it leaves out edits
 function saveImage(kind, img, { whole = true, lost = false } = {}) {
+	reconcileDirty();
 	clearUnused(img.bytes);	// another firmware's keys can be left there
+	const metadata = S.metadataDirty;
 	if (kind === "tftp") {
 		download("codeplug.bin", tftpBytes(img, iddbEnd(S.conn?.radio)));
-		say((lost ? `${t("editor.saved_area_newer")} ` : "") + t("editor.saved_tftp"), lost ? "warn" : "info");
-		keysNotice = lost ? messages.firstChild : null;
+		if (whole) S.imageDirty = false;
+		syncDirty();
+		const saved = t("editor.saved_tftp") + (metadata ? ` ${t("editor.saved_metadata")}` : "");
+		say((lost ? `${t("editor.saved_area_newer")} ` : "") + saved, metadata || lost || S.dirty ? "warn" : "info");
+		keysNotice = metadata || lost || S.dirty ? messages.firstChild : null;
+		refresh();
+		draftSoon();
 		return;
 	}
 	download(`${datedName(S.fileName)}.bin`, saveBytes(img));
 	dropKeysNotice();
-	if (whole) S.dirty = false;
-	else if (S.dirty) {
-		say(t(lost ? "editor.saved_area_newer" : "editor.saved_without_keys"), lost ? "warn" : "info");
+	if (whole) S.imageDirty = false;
+	syncDirty();
+	if (S.dirty || lost) {
+		const key = metadata ? "editor.saved_metadata" : lost ? "editor.saved_area_newer" : "editor.saved_without_keys";
+		say((metadata && lost ? `${t("editor.saved_area_newer")} ` : "") + t(key), metadata || lost || S.dirty ? "warn" : "info");
 		keysNotice = messages.firstChild;
 	}
 	refresh();
@@ -1370,7 +1463,14 @@ function writeChosen(c, { img, want }, iddb, prepared) {
 			written(S.model, img);
 			S.areaSource = c;
 			S.model.iddb = dbHeader(want.bytes);	// format N when it went to a radio that reads only that
-			S.dirty = false;
+			const legacyDirty = S.dirty && !S.imageDirty && !S.metadataDirty;
+			reconcileDirty();
+			S.imageDirty = false;
+			syncDirty();
+			if (legacyDirty) {
+				S.imageDirty = true;
+				syncDirty();
+			}
 			draftNow();	// the draft with the baseline the write moved, at once: a reload may follow
 			refresh();
 			say(prepared + t("editor.write_done", { radio: c.radio.name, bytes: fmtNum(res.bytes) }), "ok");
@@ -1392,7 +1492,7 @@ async function dropConnection() {
 
 function undo() {
 	if (S.history.undo(S.model) !== null) {
-		S.dirty = true;
+		markHistoryDirty(S.history.lastKind);
 		refresh();
 		draftSoon();
 	}
@@ -1400,10 +1500,16 @@ function undo() {
 
 function redo() {
 	if (S.history.redo(S.model) !== null) {
-		S.dirty = true;
+		markHistoryDirty(S.history.lastKind);
 		refresh();
 		draftSoon();
 	}
+}
+
+function markHistoryDirty(kind) {
+	if (kind === "metadata" || kind === "both") S.metadataDirty = true;
+	if (kind !== "metadata") S.imageDirty = true;
+	syncDirty();
 }
 
 document.addEventListener("keydown", (e) => {
@@ -1447,10 +1553,52 @@ function confirmDialog(text, okLabel, onOk, { onClose = () => {}, ...opts } = {}
 function api() {
 	return {
 		get model() { return S.model; },
-		t, h, button, notice, say, change, load, refresh, download, dialog, confirmDialog,
+		get agencyGroup() { return S.agencyGroup; },
+		t, h, button, notice, say, change, changeMetadata, load, refresh, download, dialog, confirmDialog,
+		get imageDirty() { return S.imageDirty; },
+		get metadataDirty() { return S.metadataDirty; },
+		metadataSaved(represented, warn = false) {
+			reconcileDirty();
+			if (represented) {
+				S.metadataDirty = false;
+				syncDirty();
+				dropKeysNotice();
+				refresh();
+				draftSoon();
+			} else if (S.metadataDirty || warn) {
+				say(t("editor.saved_metadata"), "warn");
+				keysNotice = messages.firstChild;
+			}
+		},
 		get fileName() { return S.fileName; },
 		get tab() { return S.tab; },
 		show,
+		selectAgencyGroup(id) {
+			S.agencyGroup = id;
+			S.grid = null;
+			refresh();
+		},
+		toggleAgencyGroup(id) {
+			const key = String(id);
+			if (S.agencyGroupExpanded.has(key)) S.agencyGroupExpanded.delete(key);
+			else S.agencyGroupExpanded.add(key);
+			refresh();
+		},
+		agencyGroupExpanded(id) {
+			return S.agencyGroupExpanded.has(String(id));
+		},
+		assignContacts(numbers, group) {
+			const wanted = Array.isArray(numbers) ? numbers : [numbers];
+			const contacts = wanted.filter((number) => number != null)
+				.map((number) => S.model.contacts.find((c) => String(c.number) === String(number)))
+				.filter(Boolean);
+			let changed = 0;
+			changeMetadata(t("editor.undo.edit"), () => {
+				changed = assignAgencyGroup(S.model, contacts, group || null);
+				return changed ? undefined : false;
+			});
+			return changed;
+		},
 		get radio() { return S.conn?.radio || null; },
 		// whether the connected radio reads a format C ID database; null without a radio
 		get compact() { return S.conn ? S.conn.transport.compact : null; },
@@ -1516,9 +1664,13 @@ async function start() {
 	S.radios = await loadRadios(ROOT) || [];
 	const draft = await loadDraft();
 	if (draft?.bytes) {
-		load(decode(imageFrom(draft.bytes)), draft.name || "codeplug");
+		const model = decode(imageFrom(draft.bytes));
+		load(model, draft.name || "codeplug");
+		restoreDraftMetadata(S.model, draft);
 		S.model.opened = withIdentity(S.model.opened, draft.opened);
-		S.dirty = !!draft.dirty;
+		S.imageDirty = draft.imageDirty ?? !!draft.dirty;
+		S.metadataDirty = draft.metadataDirty ?? false;
+		syncDirty();
 		refresh();
 		say(t("editor.draft_restored", { time: fmtDate(new Date(draft.at), { dateStyle: "medium", timeStyle: "short" }) }), "info");
 	} else load(empty(), "codeplug");
