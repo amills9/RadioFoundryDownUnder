@@ -609,6 +609,39 @@ static void testManualHold(void)
 
 // Phase 2 (cfg.phase2): a two-slot channel's grant is followed on its carrier with view.slot set; the slot's events
 // keep the call, end it, or skip it encrypted
+static void testEncryptedGroupCache(void)
+{
+	static const p25_follow_cc_t cc[] = { { .hz = HZ_CC1, .site = 3 } };
+	static p25_follow_t f;
+	p25_follow_cfg_t cfg = { .wacn = WACN, .sysid = SYSID, .nac = NAC, .unit_id = OUR_UNIT,
+				 .flags = P25_FOLLOW_SKIP_ENC | P25_FOLLOW_ALL_GROUPS, .ncc = 1, .cc = cc };
+	uint8_t b[P25_TSBK_BYTES];
+	now_ms = 1000;
+	ntunes = nfallback = 0;
+	cc_alive = false;
+	p25_follow_begin(&f, &cfg, &fhooks, NULL, now_ms);
+	retune(&f);
+	mk_net(b, WACN, SYSID);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	mk_iden(b, P25_OP_IDEN_UP, 1, 0, 851006250, 50);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	cc_alive = true;
+	for (unsigned i = 0; i < 8; ++i) {
+		mk_grant(b, P25_OP_GRP_V_GRANT, P25_SVC_PROTECTED, 0x1001 + i, 100 + i, 4321);
+		p25_follow_tsbk(&f, b, NAC, now_ms);
+	}
+	CHECK(view(&f).enc_skip == 8, "cache records eight protected groups");
+	run_ms(&f, 900);
+	mk_grant(b, P25_OP_GRP_V_UPDT, 0, 0x1001, 100, 0);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	run_ms(&f, 900);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_CONTROL, "matching updates refresh an older entry");
+	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x1001, 100, 4321);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_VOICE, "explicit clear grant overrides a cached skip");
+}
+
 static void testFollowPhase2(void)
 {
 #if CONFIG_P25_PHASE2
@@ -2592,10 +2625,11 @@ static void testAirSystem(void)
 		CHECK(back_ms <= P25_FOLLOW_HANG_LOST_MS + 200, "%s: back %u ms after the terminator", levels[l].what, back_ms);
 		CHECK(frames1 >= (script[0].ldus - 3) * 9 && frames1 <= script[0].ldus * 9, "%s: frames %u of %u LDUs",
 		      levels[l].what, frames1, script[0].ldus);
-		CHECK(tunes_to(HZ_VB) == 1 && tunes_to(HZ_VA) == 2, "%s: tunes VA %u VB %u", levels[l].what, tunes_to(HZ_VA),
-		      tunes_to(HZ_VB));
-		// Only the unflagged encrypted call took us to its channel, and nothing was played of it
-		CHECK(v.follows == 3 && v.enc_skip >= 2 && v.tdma >= 1 && v.voice_lost == 1 && v.state == P25_FOLLOW_CONTROL &&
+		unsigned vb = tunes_to(HZ_VB);
+		CHECK(vb >= 1 && vb <= 2 && tunes_to(HZ_VA) == 2, "%s: tunes VA %u VB %u", levels[l].what,
+		      tunes_to(HZ_VA), vb);
+		// A repeated explicit clear grant can supersede the first unflagged encrypted call's cached skip.
+		CHECK(v.follows == 2 + vb && v.enc_skip >= 2 && v.tdma >= 1 && v.voice_lost == 1 && v.state == P25_FOLLOW_CONTROL &&
 		      v.cc_hz == HZ_CC1 && v.cc_lost == 0 && v.hunts == 1, "%s: follows %u enc %u tdma %u lost %u cc_lost %u hunts %u",
 		      levels[l].what, v.follows, v.enc_skip, v.tdma, v.voice_lost, v.cc_lost, v.hunts);
 		// (a fading call can be started again by the call layer as its units come and go)
@@ -3564,6 +3598,7 @@ int main(void)
 	testFollowRxList();
 	testRegroup();
 	testRegroupSelection();
+	testEncryptedGroupCache();
 	testFollowPhase2();
 	testFollowOptions();
 	testManyControl();
