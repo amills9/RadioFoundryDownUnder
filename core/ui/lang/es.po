@@ -6915,7 +6915,7 @@ msgstr "Sitio"
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_ON_AIR"
 msgid "On air"
-msgstr "En el aire"
+msgstr "En antena"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_LAST_HEARD"
@@ -6926,11 +6926,6 @@ msgstr "Última llamada"
 msgctxt "HOME_P25_VOICE_CHANNEL"
 msgid "Voice channel"
 msgstr "Canal de voz"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_P25_ON_AIR"
-msgid "On air"
-msgstr "En antena"
 
 #: core/ui/ui_screens.c
 msgctxt "PAGER_ACK_ALL"
