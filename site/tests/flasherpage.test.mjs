@@ -161,6 +161,31 @@ test("practice Update of each board a card covers: the running radio names its v
 // the variant that runs another board than the card's own
 const OTHER = COVERED.find((b) => b.id !== CARD.flash.board);
 
+test("RT3S update mode shows Roboroo during the write and after completion", async () => {
+	const p = await openPage("#sim=mduv380&radio=mduv380-rt3s");
+	for (const label of ["5 W", "Next", "RadioFoundry", "Connect", "Skip Backup"])
+		await p.press(label, 120);
+	const fallback = p.root.all().find((el) => el.tagName === "DETAILS" && el.textContent.includes("Use Update Mode Instead"));
+	assert.ok(fallback);
+	fallback.open = true;
+	await fallback.fire("toggle");
+	await p.press("Practice: Enter Update Mode", 120);
+	await p.press("Connect", 120);
+	const shows = (name) => p.root.all().some((el) => el.attrs?.src?.endsWith(name));
+	assert.equal(shows("roboroo-updating.png"), false);
+	assert.equal(shows("roboroo-complete.png"), false);
+	const install = fallback.all().find((el) => el.tagName === "BUTTON" && el.textContent === "Install");
+	assert.ok(install && !install.disabled);
+	const write = install.fire("click");
+	await sleep(20);
+	assert.ok(shows("roboroo-updating.png"));
+	assert.equal(shows("roboroo-complete.png"), false);
+	await write;
+	assert.ok(shows("roboroo-complete.png"));
+	assert.equal(shows("roboroo-updating.png"), false);
+	assert.deepEqual(portCalls(p), []);
+});
+
 test("a variant picked, then Back and the same card again: the pick and its board stay, and that board is built", async () => {
 	const p = await openPage("");
 	await p.press("Install");
