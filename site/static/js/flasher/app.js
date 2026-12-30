@@ -42,7 +42,8 @@ import { suggestPack, packCode, startCode, startLanguages, startLanguage, setSta
 import { readBootKey } from "./bootkey.js";
 import { codecSegments, describedCodec, loadCodec, readCodec, saveCodec } from "./codecsave.js";
 import { FakeRadio, FakeVersionRadio, simulation, randomBytes, rng } from "./fake.js";
-import { t, tOr, num, LANG, ROOT, HOME, API, h, tNodes, download, filePicker, progressBar, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning, keyedError } from "./dom.js";
+import { t, tOr, num, LANG, ROOT, HOME, API, h, tNodes, download, filePicker, progressBar, updateArtwork, stopBars, logBox, notice, button, spinner, panel, localTime, partNames, barsRunning, keyedError } from "./dom.js";
+import { ROBOROO_LOOK } from "./mduv380/updateart.js";
 import { stepHistory } from "./stephistory.js";
 import * as c7ui from "./c7000ui.js";
 import * as atui from "./anytoneui.js";
@@ -2914,6 +2915,8 @@ function bootloaderPanel(title, makePlanFn, onDone, what, { inline = false } = {
 			}
 			if (what?.task === "install" && !(await acceptVariant(variantVerdict(S, S.radio.flash.board)))) return;
 			write.disabled = true;
+			const artwork = what?.task === "install" ? rt3sUpdateArtwork() : null;
+			if (artwork) box.append(artwork);
 			box.append(prog.el, log.el);
 			let started = null;
 			try {
@@ -2936,6 +2939,8 @@ function bootloaderPanel(title, makePlanFn, onDone, what, { inline = false } = {
 				write.disabled = false;
 				place(connect);
 				connect.disabled = false;
+			} finally {
+				artwork?.remove();
 			}
 		}, { primary: true });
 		place(connect);
@@ -3034,6 +3039,8 @@ function stubPanel(fallback, onDone, what, stockPicked = () => {}) {
 		const fw = S.firmware;
 		let started = null;
 		if (!(await acceptVariant(variantVerdict(S, S.radio.flash.board)))) return;
+		const artwork = rt3sUpdateArtwork();
+		if (artwork) prog.el.before(artwork);
 		try {
 			started = flashStarted(what);
 			await stub.configure();	// the radio's board record, its echo checked before any write
@@ -3057,6 +3064,7 @@ function stubPanel(fallback, onDone, what, stockPicked = () => {}) {
 			log.add(S.stubResult);
 			flashFinished(started);
 		} catch (e) {
+			artwork?.remove();
 			flashFinished(started, e);
 			// the one fact (mayBeIncomplete): the commit word as read at the start of this run, or an erase sent
 			// since. Never a fresh read here, which may fail on the link that just stopped the install
@@ -3254,6 +3262,10 @@ function stubPanel(fallback, onDone, what, stockPicked = () => {}) {
 // ---------------------------------------------------------------------------------------------------------------
 // install or update: after the write
 
+function rt3sUpdateArtwork(complete = false) {
+	return S.look === ROBOROO_LOOK || S.now?.probe?.model === ROBOROO_LOOK ? updateArtwork(complete) : null;
+}
+
 function doneView() {
 	const box = h("div", { class: "flasher" });
 	const status = h("div");
@@ -3322,7 +3334,7 @@ function doneView() {
 	const intro = h("div", {}, S.stubResult ? notice(S.stubResult, "ok") : null, h("p", {}, t(noScreen() ? "flash.done.lead_noscreen" : "flash.done.lead")));
 	// whatever the check says: the user may know better (a radio that verifies but misbehaves)
 	const quiet = h("p", { class: "small muted" }, t("report.something_wrong"), " ", reportButton());
-	box.append(panel(t("flash.done.title"), intro, status, quiet));
+	box.append(panel(t("flash.done.title"), rt3sUpdateArtwork(true), intro, status, quiet));
 	return box;
 }
 

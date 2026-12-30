@@ -6915,7 +6915,7 @@ msgstr "Site"
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_ON_AIR"
 msgid "On air"
-msgstr "Émission"
+msgstr "À l'antenne"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_LAST_HEARD"

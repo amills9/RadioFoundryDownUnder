@@ -37,6 +37,13 @@ export function h(tag, attrs = {}, ...children) {
 	return el;
 }
 
+export function updateArtwork(complete = false) {
+	return h("img", {
+		src: `${ROOT}static/img/update/roboroo-${complete ? "complete" : "updating"}.png`,
+		alt: "", width: 144, height: 144, style: "display:block;object-fit:contain;margin:0.75rem auto",
+	});
+}
+
 // An SVG element (createElement would make an HTML one that doesn't draw)
 export function svg(tag, attrs = {}, ...children) {
 	const el = document.createElementNS("http://www.w3.org/2000/svg", tag);

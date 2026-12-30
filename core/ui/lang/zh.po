@@ -6917,7 +6917,7 @@ msgstr "站点"
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_ON_AIR"
 msgid "On air"
-msgstr "空中发射"
+msgstr "接收中"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_LAST_HEARD"
